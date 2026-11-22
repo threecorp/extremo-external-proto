@@ -992,8 +992,9 @@ bookings that predate service linkage. </p></td>
                   <td>consumer_ids</td>
                   <td><a href="#uint64">uint64</a></td>
                   <td>repeated</td>
-                  <td><p>Opaque ids of the consumers on the booking (see Consumer.id). A booking made
-through CreateBooking has one; a booking made in the store may have several. </p></td>
+                  <td><p>Opaque ids of the consumers on the booking (see Consumer.id, including the
+note on reissued ids). A booking made through CreateBooking has one; a booking
+made in the store may have several. </p></td>
                 </tr>
               
                 <tr>
@@ -1106,7 +1107,7 @@ been hard-deleted (the event type still records what happened). </p></td>
         
       
         <h3 id="extremo.msg.external.v1.Consumer">Consumer</h3>
-        <p>Consumer is a tenant's consumer (a CONSUMER record) as managed over the external</p><p>partner API. `id` is the opaque Extremo handle (tenant-scoped) — use it in future</p><p>booking calls; `external_id` is the partner's own id for the consumer, if one was</p><p>set. Contact fields echo what the partner registered.</p>
+        <p>Consumer is one of a tenant's own consumer records as managed over the external</p><p>partner API. `id` is the opaque Extremo handle (tenant-scoped) — use it in future</p><p>booking calls; `external_id` is the partner's own id for the consumer, if one was</p><p>set. Contact fields echo what the partner registered.</p>
 
         
           <table class="field-table">
@@ -1119,7 +1120,11 @@ been hard-deleted (the event type still records what happened). </p></td>
                   <td>id</td>
                   <td><a href="#uint64">uint64</a></td>
                   <td></td>
-                  <td><p>Opaque Extremo identifier of the consumer (tenant-scoped). </p></td>
+                  <td><p>Opaque Extremo identifier of the consumer (tenant-scoped). Consumer ids were
+reissued when consumers became each tenant&#39;s own records: an id returned
+before that change may now name no consumer or a different one, so do not
+reuse it. Look the consumer up again (ListConsumers with external_id, or
+CreateConsumer with the same contact) and store the new id. </p></td>
                 </tr>
               
                 <tr>
