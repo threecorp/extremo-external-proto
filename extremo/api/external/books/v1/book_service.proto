@@ -54,7 +54,7 @@ service BookService {
   // cancellation), not the first response, and creates nothing; if the booking
   // was deleted, it returns NOT_FOUND. In those 24 hours a different request with
   // the same key returns ALREADY_EXISTS. After them the key is forgotten and the
-  // request creates a new booking.
+  // request is handled as a new booking request.
   rpc CreateBooking(CreateBookingRequest) returns (CreateBookingResponse) {
     option (google.api.http) = {
       post: "/api/external/v1/{tenant_id}/books"
