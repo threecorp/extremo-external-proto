@@ -331,8 +331,9 @@ type CreateBookingRequest struct {
 	Name string `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
 	// Optional booking note.
 	Desc string `protobuf:"bytes,6,opt,name=desc,proto3" json:"desc,omitempty"`
-	// Optional idempotency key (<= 255). Resending the same key for this tenant
-	// replays the original booking instead of creating a duplicate.
+	// Optional idempotency key (<= 255). Resending the same request with the same
+	// key for this tenant within 24 hours returns the booking it created as it is
+	// now, instead of creating a duplicate (see CreateBooking).
 	IdempotencyKey string `protobuf:"bytes,7,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// Optional partner's own id for the booking (any string, unique per tenant).
 	ExternalId string `protobuf:"bytes,8,opt,name=external_id,json=externalId,proto3" json:"external_id,omitempty"`

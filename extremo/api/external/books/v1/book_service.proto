@@ -49,7 +49,11 @@ service BookService {
   // minutes, or no free staff / seat. When two bookings race for the same free
   // time, one may return ABORTED; retry it with the same idempotency_key.
   // Requires book.create. Supply idempotency_key to make retries safe: resending
-  // the same key replays the original booking instead of creating a duplicate.
+  // the same request with the same key within 24 hours of the first success
+  // returns the booking it created as it is now (with any later change or
+  // cancellation), not the first response, and creates nothing. If that booking
+  // was deleted, the retry returns NOT_FOUND. A different request with the same
+  // key returns ALREADY_EXISTS.
   rpc CreateBooking(CreateBookingRequest) returns (CreateBookingResponse) {
     option (google.api.http) = {
       post: "/api/external/v1/{tenant_id}/books"
@@ -178,8 +182,9 @@ message CreateBookingRequest {
   string name = 5 [(buf.validate.field).string.max_len = 255];
   // Optional booking note.
   string desc = 6 [(buf.validate.field).string.max_len = 1024];
-  // Optional idempotency key (<= 255). Resending the same key for this tenant
-  // replays the original booking instead of creating a duplicate.
+  // Optional idempotency key (<= 255). Resending the same request with the same
+  // key for this tenant within 24 hours returns the booking it created as it is
+  // now, instead of creating a duplicate (see CreateBooking).
   string idempotency_key = 7 [(buf.validate.field).string.max_len = 255];
   // Optional partner's own id for the booking (any string, unique per tenant).
   string external_id = 8 [(buf.validate.field).string.max_len = 255];
