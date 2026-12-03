@@ -74,8 +74,8 @@ type BookServiceClient interface {
 	// key returns that booking as it is now (with any later change or
 	// cancellation), not the first response, and creates nothing; if the booking
 	// was deleted, it returns NOT_FOUND. In those 24 hours a different request with
-	// the same key returns ALREADY_EXISTS. After them the key is forgotten and the
-	// request is handled as a new booking request.
+	// the same key returns ALREADY_EXISTS. After them the key is no longer used to
+	// detect a retry, and the request is handled as a new booking request.
 	CreateBooking(ctx context.Context, in *CreateBookingRequest, opts ...grpc.CallOption) (*CreateBookingResponse, error)
 	// UpdateBooking changes a booking's time / services / name / desc, and its
 	// external_id / metadata. Requires book.update. Pass expected_updated_at (from
@@ -223,8 +223,8 @@ type BookServiceServer interface {
 	// key returns that booking as it is now (with any later change or
 	// cancellation), not the first response, and creates nothing; if the booking
 	// was deleted, it returns NOT_FOUND. In those 24 hours a different request with
-	// the same key returns ALREADY_EXISTS. After them the key is forgotten and the
-	// request is handled as a new booking request.
+	// the same key returns ALREADY_EXISTS. After them the key is no longer used to
+	// detect a retry, and the request is handled as a new booking request.
 	CreateBooking(context.Context, *CreateBookingRequest) (*CreateBookingResponse, error)
 	// UpdateBooking changes a booking's time / services / name / desc, and its
 	// external_id / metadata. Requires book.update. Pass expected_updated_at (from
