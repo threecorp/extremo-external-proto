@@ -69,12 +69,13 @@ type BookServiceClient interface {
 	// BookingConflictReason name: outside business hours, starting within 30
 	// minutes, or no free staff / seat. When two bookings race for the same free
 	// time, one may return ABORTED; retry it with the same idempotency_key.
-	// Requires book.create. Supply idempotency_key to make retries safe: resending
-	// the same request with the same key within 24 hours of the first success
-	// returns the booking it created as it is now (with any later change or
-	// cancellation), not the first response, and creates nothing. If that booking
-	// was deleted, the retry returns NOT_FOUND. A different request with the same
-	// key returns ALREADY_EXISTS.
+	// Requires book.create. Supply idempotency_key to make retries safe. For 24
+	// hours after the booking is created, resending the same request with the same
+	// key returns that booking as it is now (with any later change or
+	// cancellation), not the first response, and creates nothing; if the booking
+	// was deleted, it returns NOT_FOUND. In those 24 hours a different request with
+	// the same key returns ALREADY_EXISTS. After them the key is forgotten and the
+	// request creates a new booking.
 	CreateBooking(ctx context.Context, in *CreateBookingRequest, opts ...grpc.CallOption) (*CreateBookingResponse, error)
 	// UpdateBooking changes a booking's time / services / name / desc, and its
 	// external_id / metadata. Requires book.update. Pass expected_updated_at (from
@@ -217,12 +218,13 @@ type BookServiceServer interface {
 	// BookingConflictReason name: outside business hours, starting within 30
 	// minutes, or no free staff / seat. When two bookings race for the same free
 	// time, one may return ABORTED; retry it with the same idempotency_key.
-	// Requires book.create. Supply idempotency_key to make retries safe: resending
-	// the same request with the same key within 24 hours of the first success
-	// returns the booking it created as it is now (with any later change or
-	// cancellation), not the first response, and creates nothing. If that booking
-	// was deleted, the retry returns NOT_FOUND. A different request with the same
-	// key returns ALREADY_EXISTS.
+	// Requires book.create. Supply idempotency_key to make retries safe. For 24
+	// hours after the booking is created, resending the same request with the same
+	// key returns that booking as it is now (with any later change or
+	// cancellation), not the first response, and creates nothing; if the booking
+	// was deleted, it returns NOT_FOUND. In those 24 hours a different request with
+	// the same key returns ALREADY_EXISTS. After them the key is forgotten and the
+	// request creates a new booking.
 	CreateBooking(context.Context, *CreateBookingRequest) (*CreateBookingResponse, error)
 	// UpdateBooking changes a booking's time / services / name / desc, and its
 	// external_id / metadata. Requires book.update. Pass expected_updated_at (from
