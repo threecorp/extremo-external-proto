@@ -24,7 +24,6 @@ protocol:  ## Generate code (go, ts, dart) from .proto schema
 	# google.* / buf.validate.* (see go.mod), so `externalgo/` contains only our
 	# `extremo/*` packages and `go build ./...` stays clean.
 	@buf generate --path extremo
-	@-go tool fix -force context externalgo
 	@-make gomodule
 	@-tree externalgo
 
