@@ -1,7 +1,7 @@
-# Every ecosystem is checked weekly and its minor and patch updates arrive as one
-# grouped PR, so a week costs one CI run per ecosystem instead of one per
-# dependency. A major update comes as its own PR, at most two open at a time.
-# Security updates are not limited by these settings. Nothing is merged
+# Every ecosystem is checked weekly. Its minor and patch updates arrive as one
+# grouped PR, so routine updates open one PR per ecosystem a week instead of
+# one per dependency. A major update comes as its own PR, at most two open at a
+# time. Security updates are not limited by these settings. Nothing is merged
 # automatically.
 version: 2
 updates:
