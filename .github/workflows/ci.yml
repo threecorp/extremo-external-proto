@@ -57,7 +57,7 @@ jobs:
 
       - name: Checkout
         if: steps.skip.outputs.should_skip != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # docs/ and externalgo/ are generated output, not documentation — a hand
       # edit to either is exactly the drift the `generated` job looks for, so
@@ -91,7 +91,7 @@ jobs:
     steps:
       # fetch-depth: 0 required for buf breaking --against ".git#ref=..."
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -138,7 +138,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Nix
         uses: cachix/install-nix-action@v30
