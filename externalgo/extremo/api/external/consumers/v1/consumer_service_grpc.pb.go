@@ -41,6 +41,9 @@ const (
 // ConsumerService manages a tenant's own consumer records over the external partner
 // API. A consumer belongs to one tenant: the same contact can be registered at
 // another tenant under a different name, and nothing done here changes that one.
+// When a person signs in at the tenant and turns out to have two records there, the
+// two become one and their bookings are kept together. The id that went away keeps
+// working in every call and returns the consumer that stayed, under its own id.
 // Reads require the consumer.read scope; writes require consumer.write.
 type ConsumerServiceClient interface {
 	// CreateConsumer registers a tenant consumer; it creates no sign-in for them.
@@ -48,6 +51,7 @@ type ConsumerServiceClient interface {
 	// email identifies them and the phone is not stored (keep it in metadata if you
 	// need it). Registering a contact that is already a consumer of this tenant
 	// returns that consumer; a consumer removed with DeleteConsumer is restored.
+	// Emails are matched and stored in lower case, phones in E.164.
 	// Rejected with AlreadyExists if external_id is used by another consumer. A
 	// registration that races another one for the same contact can fail with
 	// AlreadyExists or Aborted; retry it.
@@ -58,10 +62,8 @@ type ConsumerServiceClient interface {
 	// to look a consumer up by the partner's own id.
 	ListConsumers(ctx context.Context, in *ListConsumersRequest, opts ...grpc.CallOption) (*ListConsumersResponse, error)
 	// UpdateConsumer updates a consumer's mutable fields (display name, external_id,
-	// metadata) in this tenant's record only. A consumer who signs in to book keeps
-	// the name of their account: for them, any non-empty name (even the current one)
-	// is refused with FAILED_PRECONDITION. Leave name empty to update only their
-	// external_id and metadata.
+	// metadata) in this tenant's record only. That includes a consumer who signs in
+	// to book: the name they use elsewhere does not change.
 	UpdateConsumer(ctx context.Context, in *UpdateConsumerRequest, opts ...grpc.CallOption) (*UpdateConsumerResponse, error)
 	// DeleteConsumer removes the consumer from this tenant (soft; their bookings keep
 	// pointing at them). CreateConsumer with the same contact restores the consumer.
@@ -134,6 +136,9 @@ func (c *consumerServiceClient) DeleteConsumer(ctx context.Context, in *DeleteCo
 // ConsumerService manages a tenant's own consumer records over the external partner
 // API. A consumer belongs to one tenant: the same contact can be registered at
 // another tenant under a different name, and nothing done here changes that one.
+// When a person signs in at the tenant and turns out to have two records there, the
+// two become one and their bookings are kept together. The id that went away keeps
+// working in every call and returns the consumer that stayed, under its own id.
 // Reads require the consumer.read scope; writes require consumer.write.
 type ConsumerServiceServer interface {
 	// CreateConsumer registers a tenant consumer; it creates no sign-in for them.
@@ -141,6 +146,7 @@ type ConsumerServiceServer interface {
 	// email identifies them and the phone is not stored (keep it in metadata if you
 	// need it). Registering a contact that is already a consumer of this tenant
 	// returns that consumer; a consumer removed with DeleteConsumer is restored.
+	// Emails are matched and stored in lower case, phones in E.164.
 	// Rejected with AlreadyExists if external_id is used by another consumer. A
 	// registration that races another one for the same contact can fail with
 	// AlreadyExists or Aborted; retry it.
@@ -151,10 +157,8 @@ type ConsumerServiceServer interface {
 	// to look a consumer up by the partner's own id.
 	ListConsumers(context.Context, *ListConsumersRequest) (*ListConsumersResponse, error)
 	// UpdateConsumer updates a consumer's mutable fields (display name, external_id,
-	// metadata) in this tenant's record only. A consumer who signs in to book keeps
-	// the name of their account: for them, any non-empty name (even the current one)
-	// is refused with FAILED_PRECONDITION. Leave name empty to update only their
-	// external_id and metadata.
+	// metadata) in this tenant's record only. That includes a consumer who signs in
+	// to book: the name they use elsewhere does not change.
 	UpdateConsumer(context.Context, *UpdateConsumerRequest) (*UpdateConsumerResponse, error)
 	// DeleteConsumer removes the consumer from this tenant (soft; their bookings keep
 	// pointing at them). CreateConsumer with the same contact restores the consumer.

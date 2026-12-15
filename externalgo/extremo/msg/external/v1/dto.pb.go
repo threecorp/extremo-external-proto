@@ -1596,7 +1596,7 @@ func (x *Booking) GetMetadata() map[string]string {
 // Consumer is one of a tenant's own consumer records as managed over the external
 // partner API. `id` is the opaque Extremo handle (tenant-scoped) — use it in future
 // booking calls; `external_id` is the partner's own id for the consumer, if one was
-// set. Contact fields echo what the partner registered.
+// set. Contact fields are the ones the tenant keeps, not those of the consumer's account.
 type Consumer struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
@@ -1610,9 +1610,9 @@ type Consumer struct {
 	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Display name.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Email, if the consumer was registered with one.
+	// Email the tenant keeps, if any, in lower case.
 	Email string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
-	// Phone, if the consumer was registered with one.
+	// Phone the tenant keeps, if any, in E.164.
 	Phone string `protobuf:"bytes,4,opt,name=phone,proto3" json:"phone,omitempty"`
 	// The partner's own id for this consumer, if one was set (any string, unique per
 	// tenant among consumers).

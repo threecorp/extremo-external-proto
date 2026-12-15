@@ -1,0 +1,31 @@
+# Every ecosystem is checked weekly. Its minor and patch updates arrive as one
+# grouped PR, so routine updates open one PR per ecosystem a week instead of
+# one per dependency. A major update comes as its own PR, at most two open at a
+# time. Security updates are not limited by these settings. Nothing is merged
+# automatically.
+version: 2
+updates:
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      time: "05:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 2
+    groups:
+      github-actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      time: "05:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 2
+    groups:
+      gomod:
+        patterns: ["*"]
+        update-types: [minor, patch]
