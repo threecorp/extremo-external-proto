@@ -21,10 +21,12 @@ option go_package = "github.com/threecorp/extremo-external-proto/externalgo/extr
 // When a person signs in at the tenant and turns out to have two records there, the
 // two become one and their bookings are kept together. The id that went away keeps
 // working in every call and returns the consumer that stayed, under its own id.
-// The two stay separate, each under its own id, when both have an external_id or
-// metadata, or when both have bookings under different names: do not drop an id of
-// yours unless GetConsumer returns another one for it. Tenant staff can undo a
-// merge; the id that went away is then a consumer of its own again.
+// The two stay separate, each under its own id, when you gave both an external_id or
+// metadata (even if you cleared it since), when both have bookings under different
+// names, or when you gave one to either of them and the other already took in a third
+// record: do not drop an id of yours unless GetConsumer returns another one for it.
+// Tenant staff can undo a merge; the id that went away is then a consumer of its own
+// again.
 // Reads require the consumer.read scope; writes require consumer.write.
 service ConsumerService {
   // CreateConsumer registers a tenant consumer; it creates no sign-in for them.
