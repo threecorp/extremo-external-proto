@@ -21,6 +21,10 @@ option go_package = "github.com/threecorp/extremo-external-proto/externalgo/extr
 // When a person signs in at the tenant and turns out to have two records there, the
 // two become one and their bookings are kept together. The id that went away keeps
 // working in every call and returns the consumer that stayed, under its own id.
+// The two stay separate, each under its own id, when both have an external_id or
+// metadata, or when both have bookings under different names: do not drop an id of
+// yours unless GetConsumer returns another one for it. Tenant staff can undo a
+// merge; the id that went away is then a consumer of its own again.
 // Reads require the consumer.read scope; writes require consumer.write.
 service ConsumerService {
   // CreateConsumer registers a tenant consumer; it creates no sign-in for them.
@@ -28,7 +32,8 @@ service ConsumerService {
   // email identifies them and the phone is not stored (keep it in metadata if you
   // need it). Registering a contact that is already a consumer of this tenant
   // returns that consumer; a consumer removed with DeleteConsumer is restored.
-  // Emails are matched and stored in lower case, phones in E.164.
+  // Emails are matched and stored in lower case, phones in E.164; a phone that is
+  // not a valid number is matched and stored as given, without outer spaces.
   // Rejected with AlreadyExists if external_id is used by another consumer. A
   // registration that races another one for the same contact can fail with
   // AlreadyExists or Aborted; retry it.
