@@ -50,7 +50,9 @@ const (
 // record: do not drop an id of yours unless GetConsumer returns another one for it.
 // Tenant staff can undo a merge; the id that went away is then a consumer of its own
 // again.
-// Reads require the consumer.read scope; writes require consumer.write.
+// Reads require the consumer.read scope; writes require consumer.write. A key
+// without consumer.read gets only the consumer's id back from CreateConsumer and
+// UpdateConsumer.
 type ConsumerServiceClient interface {
 	// CreateConsumer registers a tenant consumer; it creates no sign-in for them.
 	// One contact identifies the consumer and is the only one stored: with both, the
@@ -152,7 +154,9 @@ func (c *consumerServiceClient) DeleteConsumer(ctx context.Context, in *DeleteCo
 // record: do not drop an id of yours unless GetConsumer returns another one for it.
 // Tenant staff can undo a merge; the id that went away is then a consumer of its own
 // again.
-// Reads require the consumer.read scope; writes require consumer.write.
+// Reads require the consumer.read scope; writes require consumer.write. A key
+// without consumer.read gets only the consumer's id back from CreateConsumer and
+// UpdateConsumer.
 type ConsumerServiceServer interface {
 	// CreateConsumer registers a tenant consumer; it creates no sign-in for them.
 	// One contact identifies the consumer and is the only one stored: with both, the
