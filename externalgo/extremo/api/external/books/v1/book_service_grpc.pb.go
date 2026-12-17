@@ -52,7 +52,8 @@ const (
 // behave as in the admin UI.
 type BookServiceClient interface {
 	// ListBookings returns a tenant's bookings overlapping [start_at, end_at),
-	// newest first, paginated: a booking crossing either edge of the window is
+	// latest start first (for the same start, the later end first, then the
+	// most recently created first), paginated: a booking crossing either edge of the window is
 	// included, one that only touches it is not (a zero-length booking at
 	// start_at is included). A window with end_at not after start_at lists
 	// nothing. Requires book.read.
@@ -201,7 +202,8 @@ func (c *bookServiceClient) NoShowBooking(ctx context.Context, in *NoShowBooking
 // behave as in the admin UI.
 type BookServiceServer interface {
 	// ListBookings returns a tenant's bookings overlapping [start_at, end_at),
-	// newest first, paginated: a booking crossing either edge of the window is
+	// latest start first (for the same start, the later end first, then the
+	// most recently created first), paginated: a booking crossing either edge of the window is
 	// included, one that only touches it is not (a zero-length booking at
 	// start_at is included). A window with end_at not after start_at lists
 	// nothing. Requires book.read.
