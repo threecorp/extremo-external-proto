@@ -3778,7 +3778,8 @@ merged result may hold at most 50 keys. </p></td>
                 <td><a href="#extremo.api.external.books.v1.ListBookingsRequest">ListBookingsRequest</a></td>
                 <td><a href="#extremo.api.external.books.v1.ListBookingsResponse">ListBookingsResponse</a></td>
                 <td><p>ListBookings returns a tenant&#39;s bookings overlapping [start_at, end_at),
-newest first, paginated: a booking crossing either edge of the window is
+latest start first (for the same start, the later end first, then the
+most recently created first), paginated: a booking crossing either edge of the window is
 included, one that only touches it is not (a zero-length booking at
 start_at is included). A window with end_at not after start_at lists
 nothing. Requires book.read.</p></td>
