@@ -21,12 +21,15 @@ option go_package = "github.com/threecorp/extremo-external-proto/externalgo/extr
 // When a person signs in at the tenant and turns out to have two records there, the
 // two become one and their bookings are kept together. The id that went away keeps
 // working in every call and returns the consumer that stayed, under its own id.
-// The two stay separate, each under its own id, when you gave both an external_id or
-// metadata (even if you cleared it since), when both have bookings under different
-// names, or when you gave one to either of them and the other already took in a third
-// record: do not drop an id of yours unless GetConsumer returns another one for it.
-// Tenant staff can undo a merge; the id that went away is then a consumer of its own
-// again.
+// The two stay separate, each under its own id, when they hold different values of
+// something a person has one of (name, email, phone, address, birthday and so on; a
+// value only one of them holds is no difference), when you gave both an external_id or
+// metadata (even if you cleared it since), or when you gave one to either of them and
+// the other already took in a third record. Two records kept apart for different values
+// can still become one later, when tenant staff choose which values to keep; staff can
+// also undo a merge, and the id that went away is then a consumer of its own again. So
+// do not drop an id of yours unless GetConsumer returns another one for it, and do not
+// assume that stays so.
 // Reads require the consumer.read scope; writes require consumer.write. A key
 // without consumer.read gets only the consumer's id back from CreateConsumer and
 // UpdateConsumer.
