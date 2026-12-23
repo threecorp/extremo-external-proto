@@ -343,7 +343,8 @@ message Booking {
 // Consumer is one of a tenant's own consumer records as managed over the external
 // partner API. `id` is the opaque Extremo handle (tenant-scoped) — use it in future
 // booking calls; `external_id` is the partner's own id for the consumer, if one was
-// set. Contact fields are the ones the tenant keeps, not those of the consumer's account.
+// set. A contact the tenant does not keep itself is read from the account of a consumer who
+// signs in to book.
 message Consumer {
   // Opaque Extremo identifier of the consumer (tenant-scoped). Consumer ids were
   // reissued when consumers became each tenant's own records: an id returned
@@ -353,9 +354,9 @@ message Consumer {
   uint64 id = 1;
   // Display name.
   string name = 2;
-  // Email the tenant keeps, if any, in lower case.
+  // Email the tenant keeps, in lower case; else the one of the consumer's account, if any.
   string email = 3;
-  // Phone the tenant keeps, if any, in E.164.
+  // Phone the tenant keeps, in E.164; else the one of the consumer's account, if any.
   string phone = 4;
   // The partner's own id for this consumer, if one was set (any string, unique per
   // tenant among consumers).

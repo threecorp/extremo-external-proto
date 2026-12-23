@@ -1107,7 +1107,7 @@ been hard-deleted (the event type still records what happened). </p></td>
         
       
         <h3 id="extremo.msg.external.v1.Consumer">Consumer</h3>
-        <p>Consumer is one of a tenant's own consumer records as managed over the external</p><p>partner API. `id` is the opaque Extremo handle (tenant-scoped) — use it in future</p><p>booking calls; `external_id` is the partner's own id for the consumer, if one was</p><p>set. Contact fields are the ones the tenant keeps, not those of the consumer's account.</p>
+        <p>Consumer is one of a tenant's own consumer records as managed over the external</p><p>partner API. `id` is the opaque Extremo handle (tenant-scoped) — use it in future</p><p>booking calls; `external_id` is the partner's own id for the consumer, if one was</p><p>set. A contact the tenant does not keep itself is read from the account of a consumer who</p><p>signs in to book.</p>
 
         
           <table class="field-table">
@@ -1138,14 +1138,14 @@ CreateConsumer with the same contact) and store the new id. </p></td>
                   <td>email</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>Email the tenant keeps, if any, in lower case. </p></td>
+                  <td><p>Email the tenant keeps, in lower case; else the one of the consumer&#39;s account, if any. </p></td>
                 </tr>
               
                 <tr>
                   <td>phone</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>Phone the tenant keeps, if any, in E.164. </p></td>
+                  <td><p>Phone the tenant keeps, in E.164; else the one of the consumer&#39;s account, if any. </p></td>
                 </tr>
               
                 <tr>
