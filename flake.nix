@@ -15,7 +15,7 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
 
-        go = pkgs.go_1_26;
+        go = pkgs.go_1_25;
 
         formatter = pkgs.nixfmt-tree;
       in
