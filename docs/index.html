@@ -992,8 +992,9 @@ bookings that predate service linkage. </p></td>
                   <td>consumer_ids</td>
                   <td><a href="#uint64">uint64</a></td>
                   <td>repeated</td>
-                  <td><p>Opaque ids of the consumers on the booking (see Consumer.id). A booking made
-through CreateBooking has one; a booking made in the store may have several. </p></td>
+                  <td><p>Opaque ids of the consumers on the booking (see Consumer.id, including the
+note on reissued ids). A booking made through CreateBooking has one; a booking
+made in the store may have several. </p></td>
                 </tr>
               
                 <tr>
@@ -1106,7 +1107,7 @@ been hard-deleted (the event type still records what happened). </p></td>
         
       
         <h3 id="extremo.msg.external.v1.Consumer">Consumer</h3>
-        <p>Consumer is a tenant's consumer (a CONSUMER record) as managed over the external</p><p>partner API. `id` is the opaque Extremo handle (tenant-scoped) — use it in future</p><p>booking calls; `external_id` is the partner's own id for the consumer, if one was</p><p>set. Contact fields echo what the partner registered.</p>
+        <p>Consumer is one of a tenant's own consumer records as managed over the external</p><p>partner API. `id` is the opaque Extremo handle (tenant-scoped) — use it in future</p><p>booking calls; `external_id` is the partner's own id for the consumer, if one was</p><p>set. A contact the tenant does not keep itself is read from the account of a consumer who</p><p>signs in to book.</p>
 
         
           <table class="field-table">
@@ -1119,7 +1120,11 @@ been hard-deleted (the event type still records what happened). </p></td>
                   <td>id</td>
                   <td><a href="#uint64">uint64</a></td>
                   <td></td>
-                  <td><p>Opaque Extremo identifier of the consumer (tenant-scoped). </p></td>
+                  <td><p>Opaque Extremo identifier of the consumer (tenant-scoped). Consumer ids were
+reissued when consumers became each tenant&#39;s own records: an id returned
+before that change may now name no consumer or a different one, so do not
+reuse it. Look the consumer up again (ListConsumers with external_id, or
+CreateConsumer with the same contact) and store the new id. </p></td>
                 </tr>
               
                 <tr>
@@ -1133,14 +1138,14 @@ been hard-deleted (the event type still records what happened). </p></td>
                   <td>email</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>Email, if the consumer was registered with one. </p></td>
+                  <td><p>Email the tenant keeps, in lower case; else the one of the consumer&#39;s account, if any. </p></td>
                 </tr>
               
                 <tr>
                   <td>phone</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>Phone, if the consumer was registered with one. </p></td>
+                  <td><p>Phone the tenant keeps, in E.164; else the one of the consumer&#39;s account, if any. </p></td>
                 </tr>
               
                 <tr>
@@ -4371,7 +4376,7 @@ merged result may hold at most 50 keys. </p></td>
 
       
         <h3 id="extremo.api.external.consumers.v1.ConsumerService">ConsumerService</h3>
-        <p>ConsumerService manages a tenant's consumers (CONSUMER records) over the external</p><p>partner API. Reads require the consumer.read scope; writes require consumer.write.</p>
+        <p>ConsumerService manages a tenant's own consumer records over the external partner</p><p>API. A consumer belongs to one tenant: the same contact can be registered at</p><p>another tenant under a different name, and nothing done here changes that one.</p><p>When a person signs in at the tenant and turns out to have two records there, the</p><p>two become one and their bookings are kept together. The id that went away keeps</p><p>working in every call and returns the consumer that stayed, under its own id.</p><p>The two stay separate, each under its own id, when they hold different values of</p><p>something a person has one of (name, email, phone, address, birthday and so on; a</p><p>value only one of them holds is no difference), when you gave both an external_id or</p><p>metadata (even if you cleared it since), or when you gave one to either of them and</p><p>the other already took in a third record. Two records kept apart for different values</p><p>can still become one later, when tenant staff choose which values to keep; staff can</p><p>also undo a merge, and the id that went away is then a consumer of its own again. So</p><p>do not drop an id of yours unless GetConsumer returns another one for it, and do not</p><p>assume that stays so.</p><p>Reads require the consumer.read scope; writes require consumer.write. A key</p><p>without consumer.read gets only the consumer's id back from CreateConsumer and</p><p>UpdateConsumer.</p>
         <table class="enum-table">
           <thead>
             <tr><td>Method Name</td><td>Request Type</td><td>Response Type</td><td>Description</td></tr>
@@ -4387,12 +4392,10 @@ One contact identifies the consumer and is the only one stored: with both, the
 email identifies them and the phone is not stored (keep it in metadata if you
 need it). Registering a contact that is already a consumer of this tenant
 returns that consumer; a consumer removed with DeleteConsumer is restored.
-Rejected with AlreadyExists if the contact belongs to tenant staff
-(OWNER/MEMBER), or if external_id is used by another consumer. A contact that
-resolves to any other existing account (one registered at another tenant, at
-none any more, or a deleted one) is rejected with AlreadyExists too, with the
-message a taken contact gets, which does not say which of these it is. A
-registration that races another one for the same person can fail with
+Emails are matched and stored in lower case, phones in E.164; a phone that is
+not a valid number is matched and stored as given, without outer spaces.
+Rejected with AlreadyExists if external_id is used by another consumer. A
+registration that races another one for the same contact can fail with
 AlreadyExists or Aborted; retry it.</p></td>
               </tr>
             
@@ -4416,16 +4419,17 @@ to look a consumer up by the partner&#39;s own id.</p></td>
                 <td><a href="#extremo.api.external.consumers.v1.UpdateConsumerRequest">UpdateConsumerRequest</a></td>
                 <td><a href="#extremo.api.external.consumers.v1.UpdateConsumerResponse">UpdateConsumerResponse</a></td>
                 <td><p>UpdateConsumer updates a consumer&#39;s mutable fields (display name, external_id,
-metadata).</p></td>
+metadata) in this tenant&#39;s record only. That includes a consumer who signs in
+to book: the name they use elsewhere does not change.</p></td>
               </tr>
             
               <tr>
                 <td>DeleteConsumer</td>
                 <td><a href="#extremo.api.external.consumers.v1.DeleteConsumerRequest">DeleteConsumerRequest</a></td>
                 <td><a href="#extremo.api.external.consumers.v1.DeleteConsumerResponse">DeleteConsumerResponse</a></td>
-                <td><p>DeleteConsumer deactivates the consumer&#39;s CONSUMER role for this tenant (soft; the
-underlying global user is never deleted). CreateConsumer with the same contact
-restores the consumer.</p></td>
+                <td><p>DeleteConsumer removes the consumer from this tenant (soft; their bookings keep
+pointing at them). CreateConsumer with the same contact restores the consumer.
+A consumer who signs in to book cannot be removed here (FAILED_PRECONDITION).</p></td>
               </tr>
             
           </tbody>
