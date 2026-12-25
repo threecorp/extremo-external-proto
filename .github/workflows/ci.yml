@@ -181,7 +181,9 @@ jobs:
 
   ci-status:
     name: CI status
-    if: always()
+    # Not on a draft: a run that checked nothing would end in success, and the
+    # duplicate check would then skip the real run once the PR is ready.
+    if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     needs: [pre-check, check, generated]
     runs-on: ubuntu-latest
     steps:
