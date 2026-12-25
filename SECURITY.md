@@ -4,7 +4,7 @@
 
 **Please do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
 
-Report it privately with GitHub's [private vulnerability reporting](https://github.com/threecorp/extremo-external-proto/security/advisories/new) form. Only the maintainers of this repository can see the report. You need a GitHub account.
+Report it privately with GitHub's [private vulnerability reporting](https://github.com/threecorp/extremo-external-proto/security/advisories/new) form. The report is not public. You need a GitHub account.
 
 This covers the specification and the generated code in this repository, and the external API they describe.
 
