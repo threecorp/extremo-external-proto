@@ -29,3 +29,10 @@ updates:
       gomod:
         patterns: ["*"]
         update-types: [minor, patch]
+    # Moving to the newer protovalidate library and rules refuses URLs and email
+    # addresses accepted today and rewords the messages. Go picks the highest
+    # version any module asks for, so raising it here can raise it for a module
+    # that imports this one. Remove this when that change is made on purpose;
+    # until then a security fix for it is applied by hand as well.
+    ignore:
+      - dependency-name: buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go
