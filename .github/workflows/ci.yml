@@ -67,7 +67,7 @@ jobs:
       - name: Detect changed paths
         if: steps.skip.outputs.should_skip != 'true'
         id: filter
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         with:
           filters: |
             proto:
