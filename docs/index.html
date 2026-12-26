@@ -2827,7 +2827,8 @@ start, as CreateBooking checks. Set this or service_id, not both. </p></td>
                   <td><p>Optional consumer the booking is for (Consumer.id). When set, slots that
 would overlap one of this consumer&#39;s own live bookings are FULL, because
 CreateBooking / UpdateBooking reject a consumer&#39;s double booking. A consumer
-that cannot book (pending or deactivated) is INVALID_ARGUMENT. </p></td>
+that cannot book (pending or deactivated) is INVALID_ARGUMENT, unless they
+are already on the booking in exclude_booking_id: UpdateBooking keeps them. </p></td>
                 </tr>
               
                 <tr>
