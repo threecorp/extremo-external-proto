@@ -165,7 +165,10 @@ jobs:
 
   ci-status:
     name: CI status
-    if: always()
+    # Skipped on a draft like the other jobs, so that its run does not end as a success:
+    # pre-check would take that for a checked copy of the same files, and skip the checks
+    # when the PR leaves draft.
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     needs: [pre-check, check, generated]
     runs-on: ubuntu-latest
     steps:
