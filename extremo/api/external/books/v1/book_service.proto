@@ -104,7 +104,8 @@ service BookService {
     };
   }
   // NoShowBooking records that the consumer did not show up (RESERVED ->
-  // NO_SHOW), as the admin UI does. Requires book.moderate.
+  // NO_SHOW), as the admin UI does. Before the booking's start_at it is
+  // InvalidArgument. Requires book.moderate.
   rpc NoShowBooking(NoShowBookingRequest) returns (NoShowBookingResponse) {
     option (google.api.http) = {
       post: "/api/external/v1/{tenant_id}/books/{id}:noShow"
