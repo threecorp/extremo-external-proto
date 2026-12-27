@@ -2,7 +2,7 @@ syntax = "proto3";
 
 // Package extremo.api.external.consumers.v1 is part of the Extremo external partner
 // API: an authenticated, per-tenant-API-key surface that lets a partner manage a
-// tenant's consumers (CONSUMER records) programmatically — the API-first equivalent
+// tenant's own consumer records programmatically — the API-first equivalent
 // of the admin UI's consumer management. A consumer is referenced by its opaque
 // Extremo id (Consumer.id, the tenant-scoped handle also used when booking); the
 // optional external_id is the partner's own id for it, and metadata holds any
@@ -15,20 +15,34 @@ import "google/api/annotations.proto";
 
 option go_package = "github.com/threecorp/extremo-external-proto/externalgo/extremo/api/external/consumers/v1;consumers";
 
-// ConsumerService manages a tenant's consumers (CONSUMER records) over the external
-// partner API. Reads require the consumer.read scope; writes require consumer.write.
+// ConsumerService manages a tenant's own consumer records over the external partner
+// API. A consumer belongs to one tenant: the same contact can be registered at
+// another tenant under a different name, and nothing done here changes that one.
+// When a person signs in at the tenant and turns out to have two records there, the
+// two become one and their bookings are kept together. The id that went away keeps
+// working in every call and returns the consumer that stayed, under its own id.
+// The two stay separate, each under its own id, when they hold different values of
+// something a person has one of (name, email, phone, address, birthday and so on; a
+// value only one of them holds is no difference), when you gave both an external_id or
+// metadata (even if you cleared it since), or when you gave one to either of them and
+// the other already took in a third record. Two records kept apart for different values
+// can still become one later, when tenant staff choose which values to keep; staff can
+// also undo a merge, and the id that went away is then a consumer of its own again. So
+// do not drop an id of yours unless GetConsumer returns another one for it, and do not
+// assume that stays so.
+// Reads require the consumer.read scope; writes require consumer.write. A key
+// without consumer.read gets only the consumer's id back from CreateConsumer and
+// UpdateConsumer.
 service ConsumerService {
   // CreateConsumer registers a tenant consumer; it creates no sign-in for them.
   // One contact identifies the consumer and is the only one stored: with both, the
   // email identifies them and the phone is not stored (keep it in metadata if you
   // need it). Registering a contact that is already a consumer of this tenant
   // returns that consumer; a consumer removed with DeleteConsumer is restored.
-  // Rejected with AlreadyExists if the contact belongs to tenant staff
-  // (OWNER/MEMBER), or if external_id is used by another consumer. A contact that
-  // resolves to any other existing account (one registered at another tenant, at
-  // none any more, or a deleted one) is rejected with AlreadyExists too, with the
-  // message a taken contact gets, which does not say which of these it is. A
-  // registration that races another one for the same person can fail with
+  // Emails are matched and stored in lower case, phones in E.164; a phone that is
+  // not a valid number is matched and stored as given, without outer spaces.
+  // Rejected with AlreadyExists if external_id is used by another consumer. A
+  // registration that races another one for the same contact can fail with
   // AlreadyExists or Aborted; retry it.
   rpc CreateConsumer(CreateConsumerRequest) returns (CreateConsumerResponse) {
     option (google.api.http) = {
@@ -46,16 +60,17 @@ service ConsumerService {
     option (google.api.http) = {get: "/api/external/v1/{tenant_id}/consumers"};
   }
   // UpdateConsumer updates a consumer's mutable fields (display name, external_id,
-  // metadata).
+  // metadata) in this tenant's record only. That includes a consumer who signs in
+  // to book: the name they use elsewhere does not change.
   rpc UpdateConsumer(UpdateConsumerRequest) returns (UpdateConsumerResponse) {
     option (google.api.http) = {
       patch: "/api/external/v1/{tenant_id}/consumers/{id}"
       body: "*"
     };
   }
-  // DeleteConsumer deactivates the consumer's CONSUMER role for this tenant (soft; the
-  // underlying global user is never deleted). CreateConsumer with the same contact
-  // restores the consumer.
+  // DeleteConsumer removes the consumer from this tenant (soft; their bookings keep
+  // pointing at them). CreateConsumer with the same contact restores the consumer.
+  // A consumer who signs in to book cannot be removed here (FAILED_PRECONDITION).
   rpc DeleteConsumer(DeleteConsumerRequest) returns (DeleteConsumerResponse) {
     option (google.api.http) = {delete: "/api/external/v1/{tenant_id}/consumers/{id}"};
   }
