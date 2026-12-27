@@ -6,7 +6,7 @@
 
 // Package extremo.api.external.consumers.v1 is part of the Extremo external partner
 // API: an authenticated, per-tenant-API-key surface that lets a partner manage a
-// tenant's consumers (CONSUMER records) programmatically — the API-first equivalent
+// tenant's own consumer records programmatically — the API-first equivalent
 // of the admin UI's consumer management. A consumer is referenced by its opaque
 // Extremo id (Consumer.id, the tenant-scoped handle also used when booking); the
 // optional external_id is the partner's own id for it, and metadata holds any

@@ -1475,8 +1475,9 @@ type Booking struct {
 	// Last modification time (UTC). Echo this back as UpdateBookingRequest
 	// .expected_updated_at for optimistic concurrency control.
 	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	// Opaque ids of the consumers on the booking (see Consumer.id). A booking made
-	// through CreateBooking has one; a booking made in the store may have several.
+	// Opaque ids of the consumers on the booking (see Consumer.id, including the
+	// note on reissued ids). A booking made through CreateBooking has one; a booking
+	// made in the store may have several.
 	ConsumerIds []uint64 `protobuf:"varint,9,rep,packed,name=consumer_ids,json=consumerIds,proto3" json:"consumer_ids,omitempty"`
 	// The partner's own id for this booking, if one was set (any string, unique per
 	// tenant among bookings).
@@ -1592,22 +1593,27 @@ func (x *Booking) GetMetadata() map[string]string {
 	return nil
 }
 
-// Consumer is a tenant's consumer (a CONSUMER record) as managed over the external
+// Consumer is one of a tenant's own consumer records as managed over the external
 // partner API. `id` is the opaque Extremo handle (tenant-scoped) — use it in future
 // booking calls; `external_id` is the partner's own id for the consumer, if one was
-// set. Contact fields echo what the partner registered.
+// set. A contact the tenant does not keep itself is read from the account of a consumer who
+// signs in to book.
 type Consumer struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// Opaque Extremo identifier of the consumer (tenant-scoped).
+	// Opaque Extremo identifier of the consumer (tenant-scoped). Consumer ids were
+	// reissued when consumers became each tenant's own records: an id returned
+	// before that change may now name no consumer or a different one, so do not
+	// reuse it. Look the consumer up again (ListConsumers with external_id, or
+	// CreateConsumer with the same contact) and store the new id.
 	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Display name.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Email, if the consumer was registered with one.
+	// Email the tenant keeps, in lower case; else the one of the consumer's account, if any.
 	Email string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
-	// Phone, if the consumer was registered with one.
+	// Phone the tenant keeps, in E.164; else the one of the consumer's account, if any.
 	Phone string `protobuf:"bytes,4,opt,name=phone,proto3" json:"phone,omitempty"`
 	// The partner's own id for this consumer, if one was set (any string, unique per
 	// tenant among consumers).

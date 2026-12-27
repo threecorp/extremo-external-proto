@@ -329,8 +329,9 @@ message Booking {
   // Last modification time (UTC). Echo this back as UpdateBookingRequest
   // .expected_updated_at for optimistic concurrency control.
   google.protobuf.Timestamp updated_at = 8;
-  // Opaque ids of the consumers on the booking (see Consumer.id). A booking made
-  // through CreateBooking has one; a booking made in the store may have several.
+  // Opaque ids of the consumers on the booking (see Consumer.id, including the
+  // note on reissued ids). A booking made through CreateBooking has one; a booking
+  // made in the store may have several.
   repeated uint64 consumer_ids = 9;
   // The partner's own id for this booking, if one was set (any string, unique per
   // tenant among bookings).
@@ -339,18 +340,23 @@ message Booking {
   map<string, string> metadata = 11;
 }
 
-// Consumer is a tenant's consumer (a CONSUMER record) as managed over the external
+// Consumer is one of a tenant's own consumer records as managed over the external
 // partner API. `id` is the opaque Extremo handle (tenant-scoped) — use it in future
 // booking calls; `external_id` is the partner's own id for the consumer, if one was
-// set. Contact fields echo what the partner registered.
+// set. A contact the tenant does not keep itself is read from the account of a consumer who
+// signs in to book.
 message Consumer {
-  // Opaque Extremo identifier of the consumer (tenant-scoped).
+  // Opaque Extremo identifier of the consumer (tenant-scoped). Consumer ids were
+  // reissued when consumers became each tenant's own records: an id returned
+  // before that change may now name no consumer or a different one, so do not
+  // reuse it. Look the consumer up again (ListConsumers with external_id, or
+  // CreateConsumer with the same contact) and store the new id.
   uint64 id = 1;
   // Display name.
   string name = 2;
-  // Email, if the consumer was registered with one.
+  // Email the tenant keeps, in lower case; else the one of the consumer's account, if any.
   string email = 3;
-  // Phone, if the consumer was registered with one.
+  // Phone the tenant keeps, in E.164; else the one of the consumer's account, if any.
   string phone = 4;
   // The partner's own id for this consumer, if one was set (any string, unique per
   // tenant among consumers).
