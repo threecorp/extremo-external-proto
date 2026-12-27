@@ -80,7 +80,8 @@ service BookService {
     };
   }
   // CancelBooking cancels a booking (DRAFT / RESERVED / ORDERED -> CANCELED).
-  // Requires book.update. There is no hard-delete on the external surface.
+  // Requires book.update. There is no hard-delete on the external surface. No
+  // cancellation fee is recorded, even within the shop's fee window.
   rpc CancelBooking(CancelBookingRequest) returns (CancelBookingResponse) {
     option (google.api.http) = {
       post: "/api/external/v1/{tenant_id}/books/{id}:cancel"

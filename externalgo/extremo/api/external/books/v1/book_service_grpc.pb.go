@@ -91,7 +91,8 @@ type BookServiceClient interface {
 	// when a change was committed after this call read the booking.
 	UpdateBooking(ctx context.Context, in *UpdateBookingRequest, opts ...grpc.CallOption) (*UpdateBookingResponse, error)
 	// CancelBooking cancels a booking (DRAFT / RESERVED / ORDERED -> CANCELED).
-	// Requires book.update. There is no hard-delete on the external surface.
+	// Requires book.update. There is no hard-delete on the external surface. No
+	// cancellation fee is recorded, even within the shop's fee window.
 	CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*CancelBookingResponse, error)
 	// AcceptBooking confirms a DRAFT booking (DRAFT -> RESERVED), as the admin UI
 	// does. Requires book.moderate.
@@ -241,7 +242,8 @@ type BookServiceServer interface {
 	// when a change was committed after this call read the booking.
 	UpdateBooking(context.Context, *UpdateBookingRequest) (*UpdateBookingResponse, error)
 	// CancelBooking cancels a booking (DRAFT / RESERVED / ORDERED -> CANCELED).
-	// Requires book.update. There is no hard-delete on the external surface.
+	// Requires book.update. There is no hard-delete on the external surface. No
+	// cancellation fee is recorded, even within the shop's fee window.
 	CancelBooking(context.Context, *CancelBookingRequest) (*CancelBookingResponse, error)
 	// AcceptBooking confirms a DRAFT booking (DRAFT -> RESERVED), as the admin UI
 	// does. Requires book.moderate.
