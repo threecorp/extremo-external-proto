@@ -10,7 +10,7 @@
 // confirm / cancel / no-show) so an authenticated external consumer can poll
 // for changes incrementally. It requires the `book_event.read` scope and
 // returns public BookingEvent DTOs only — no actor identity or raw internal
-// field diffs. This same feed supports future webhook delivery.
+// field diffs.
 
 package books
 

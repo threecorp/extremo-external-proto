@@ -25,7 +25,18 @@ The external surface is **authenticated** (per-tenant API key + scopes) and dist
 Send the shop's API key as a bearer token in the `authorization` metadata of every call. Keys start with `extk_` and are issued from the admin panel.
 
 ```bash
-grpcurl -H "authorization: bearer extk_..." \
+buf curl --protocol grpc \
+  --schema https://github.com/threecorp/extremo-external-proto.git \
+  -H "authorization: bearer extk_..." \
+  -d '{"tenant_id": 1}' \
+  https://api.example.com/extremo.api.external.tenants.v1.TenantService/GetTenant
+```
+
+The server does not offer gRPC server reflection, so a client needs these protos. `buf curl` reads them from this repository; for `grpcurl`, build a descriptor set once and pass it:
+
+```bash
+buf build https://github.com/threecorp/extremo-external-proto.git -o external.binpb
+grpcurl -protoset external.binpb -H "authorization: bearer extk_..." \
   -d '{"tenant_id": 1}' \
   api.example.com:443 extremo.api.external.tenants.v1.TenantService/GetTenant
 ```
@@ -74,6 +85,16 @@ The shop management RPCs (`ServiceService` writes, `TenantService` writes, `Staf
 | Too many requests | `RESOURCE_EXHAUSTED` |
 
 Give a consumer-facing system a key **without** `book.moderate` and without the shop management scopes (`service.create` / `service.update` / `tenant.update` / `role.read` / the `attendance.*` scopes): accepting, rejecting and recording no-shows are the shop's decisions, as is managing the menu, the staff shifts and the shop's settings. A key cannot tell one consumer from another, so the partner's own server must check that the signed-in consumer owns a booking before it reads, changes or cancels it.
+
+## Rate limits
+
+| Counted per | 1 hour | 24 hours |
+|-------------|--------|----------|
+| API key | 1,000 calls | 10,000 calls |
+| API key, calls that write | 200 calls | 2,000 calls |
+| IP address | 2,000 calls | 20,000 calls |
+
+A write counts in every row. Each period starts at the first call it counts. A call over a limit returns `RESOURCE_EXHAUSTED` with a `retry-after` trailer, which is always `3600` seconds: it does not say when the limit that was passed frees up, so a call over a 24-hour limit can still be refused an hour later. These numbers may change.
 
 ## Layout
 

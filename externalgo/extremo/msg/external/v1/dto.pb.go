@@ -1772,9 +1772,8 @@ func (x *AvailabilitySlot) GetStatus() SlotStatus {
 
 // BookingEvent is one entry in a tenant's booking change feed: an append-only,
 // cursor-paginated stream of booking lifecycle changes. An external consumer
-// polls "what changed since my last cursor", and the same feed backs webhook
-// delivery. Internal audit detail (actor identity, raw field diffs) is not
-// exposed.
+// polls "what changed since my last cursor". Internal audit detail (actor
+// identity, raw field diffs) is not exposed.
 type BookingEvent struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache

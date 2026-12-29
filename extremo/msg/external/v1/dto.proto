@@ -399,9 +399,8 @@ enum BookingEventType {
 
 // BookingEvent is one entry in a tenant's booking change feed: an append-only,
 // cursor-paginated stream of booking lifecycle changes. An external consumer
-// polls "what changed since my last cursor", and the same feed backs webhook
-// delivery. Internal audit detail (actor identity, raw field diffs) is not
-// exposed.
+// polls "what changed since my last cursor". Internal audit detail (actor
+// identity, raw field diffs) is not exposed.
 message BookingEvent {
   // Opaque cursor for this event. Pass the response's next_cursor back as the
   // request cursor to fetch events after this one.
