@@ -1790,8 +1790,9 @@ type BookingEvent struct {
 	BookingId uint64 `protobuf:"varint,3,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
 	// When the change occurred (UTC).
 	OccurredAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
-	// Snapshot of the booking after the change. Absent if the booking has since
-	// been hard-deleted (the event type still records what happened).
+	// The booking as it is when the feed is read, not as it was at the change: an
+	// older event carries later edits too. type and occurred_at say what happened
+	// and when. Absent if the booking has since been hard-deleted.
 	Booking *Booking `protobuf:"bytes,5,opt,name=booking,proto3" json:"booking,omitempty"`
 }
 

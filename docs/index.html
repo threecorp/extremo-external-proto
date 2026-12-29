@@ -1095,8 +1095,9 @@ only happens for an event recorded before the id was kept on delete. </p></td>
                   <td>booking</td>
                   <td><a href="#extremo.msg.external.v1.Booking">Booking</a></td>
                   <td></td>
-                  <td><p>Snapshot of the booking after the change. Absent if the booking has since
-been hard-deleted (the event type still records what happened). </p></td>
+                  <td><p>The booking as it is when the feed is read, not as it was at the change: an
+older event carries later edits too. type and occurred_at say what happened
+and when. Absent if the booking has since been hard-deleted. </p></td>
                 </tr>
               
             </tbody>

@@ -413,7 +413,8 @@ message BookingEvent {
   uint64 booking_id = 3;
   // When the change occurred (UTC).
   google.protobuf.Timestamp occurred_at = 4;
-  // Snapshot of the booking after the change. Absent if the booking has since
-  // been hard-deleted (the event type still records what happened).
+  // The booking as it is when the feed is read, not as it was at the change: an
+  // older event carries later edits too. type and occurred_at say what happened
+  // and when. Absent if the booking has since been hard-deleted.
   Booking booking = 5;
 }
