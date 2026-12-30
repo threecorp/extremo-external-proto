@@ -41,8 +41,8 @@ service ConsumerService {
   // with DeleteConsumer is restored when the name is the same.
   // Under another name a new consumer is registered, because the contact may belong
   // to someone else by now.
-  // A phone sent with an email is stored when a new consumer is registered. A
-  // consumer there is, or one restored, keeps the contacts they have, and the answer
+  // A phone sent with an email is stored when a new consumer is registered. An
+  // existing or restored consumer keeps the contacts they have, and the answer
   // shows them. When the email is new and the phone is another consumer's, the call
   // is rejected with AlreadyExists: leave the phone out to register a new consumer,
   // or send the phone without an email to get the consumer who has it.
