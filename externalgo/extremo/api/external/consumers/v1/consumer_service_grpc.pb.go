@@ -58,17 +58,14 @@ const (
 // UpdateConsumer.
 type ConsumerServiceClient interface {
 	// CreateConsumer registers a tenant consumer; it creates no sign-in for them.
-	// The email identifies the consumer; without one, the phone does. Registering a
-	// contact that is already a consumer of this tenant returns that consumer
-	// under the name they have, even when you send another name. A consumer removed
-	// with DeleteConsumer is restored when the name is the same.
+	// One contact identifies the consumer and is the only one stored: with both, the
+	// email identifies them and the phone is not stored, because nothing shows that the
+	// two are one person's (keep it in metadata if you need it). The answer shows the
+	// contacts stored. Registering a contact that is already a consumer of this tenant
+	// returns that consumer under the name they have, even when you send another name.
+	// A consumer removed with DeleteConsumer is restored when the name is the same.
 	// Under another name a new consumer is registered, because the contact may belong
 	// to someone else by now.
-	// A phone sent with an email is stored when a new consumer is registered. An
-	// existing or restored consumer keeps the contacts they have, and the answer
-	// shows them. When the email is new and the phone is another consumer's, the call
-	// is rejected with AlreadyExists: leave the phone out to register a new consumer,
-	// or send the phone without an email to get the consumer who has it.
 	// Emails are matched and stored in lower case, phones in E.164; a phone that is
 	// not a valid number is matched and stored as given, without outer spaces.
 	// Rejected with AlreadyExists if external_id is used by another consumer. The
@@ -173,17 +170,14 @@ func (c *consumerServiceClient) DeleteConsumer(ctx context.Context, in *DeleteCo
 // UpdateConsumer.
 type ConsumerServiceServer interface {
 	// CreateConsumer registers a tenant consumer; it creates no sign-in for them.
-	// The email identifies the consumer; without one, the phone does. Registering a
-	// contact that is already a consumer of this tenant returns that consumer
-	// under the name they have, even when you send another name. A consumer removed
-	// with DeleteConsumer is restored when the name is the same.
+	// One contact identifies the consumer and is the only one stored: with both, the
+	// email identifies them and the phone is not stored, because nothing shows that the
+	// two are one person's (keep it in metadata if you need it). The answer shows the
+	// contacts stored. Registering a contact that is already a consumer of this tenant
+	// returns that consumer under the name they have, even when you send another name.
+	// A consumer removed with DeleteConsumer is restored when the name is the same.
 	// Under another name a new consumer is registered, because the contact may belong
 	// to someone else by now.
-	// A phone sent with an email is stored when a new consumer is registered. An
-	// existing or restored consumer keeps the contacts they have, and the answer
-	// shows them. When the email is new and the phone is another consumer's, the call
-	// is rejected with AlreadyExists: leave the phone out to register a new consumer,
-	// or send the phone without an email to get the consumer who has it.
 	// Emails are matched and stored in lower case, phones in E.164; a phone that is
 	// not a valid number is matched and stored as given, without outer spaces.
 	// Rejected with AlreadyExists if external_id is used by another consumer. The
