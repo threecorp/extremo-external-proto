@@ -58,13 +58,21 @@ const (
 // UpdateConsumer.
 type ConsumerServiceClient interface {
 	// CreateConsumer registers a tenant consumer; it creates no sign-in for them.
-	// One contact identifies the consumer and is the only one stored: with both, the
-	// email identifies them and the phone is not stored (keep it in metadata if you
-	// need it). Registering a contact that is already a consumer of this tenant
-	// returns that consumer; a consumer removed with DeleteConsumer is restored.
+	// The email identifies the consumer; without one, the phone does. Registering a
+	// contact that is already a consumer of this tenant returns that consumer. A
+	// consumer removed with DeleteConsumer is restored when the name is the same.
+	// Under another name a new consumer is registered, because the contact may belong
+	// to someone else by now.
+	// A phone sent with an email is stored too. A consumer the email finds takes it
+	// only when they have no phone and no other consumer has it; otherwise their phone
+	// stays as it is, and the answer shows the one stored. When the email is new and
+	// the phone is another consumer's, the call is rejected with AlreadyExists: leave
+	// the phone out to register a new consumer, or send the phone without an email to
+	// get the consumer who has it.
 	// Emails are matched and stored in lower case, phones in E.164; a phone that is
 	// not a valid number is matched and stored as given, without outer spaces.
-	// Rejected with AlreadyExists if external_id is used by another consumer. A
+	// Rejected with AlreadyExists if external_id is used by another consumer; one
+	// removed with DeleteConsumer still holds theirs. A
 	// registration that races another one for the same contact can fail with
 	// AlreadyExists or Aborted; retry it.
 	CreateConsumer(ctx context.Context, in *CreateConsumerRequest, opts ...grpc.CallOption) (*CreateConsumerResponse, error)
@@ -78,7 +86,7 @@ type ConsumerServiceClient interface {
 	// to book: the name they use elsewhere does not change.
 	UpdateConsumer(ctx context.Context, in *UpdateConsumerRequest, opts ...grpc.CallOption) (*UpdateConsumerResponse, error)
 	// DeleteConsumer removes the consumer from this tenant (soft; their bookings keep
-	// pointing at them). CreateConsumer with the same contact restores the consumer.
+	// pointing at them). CreateConsumer with the same contact and name restores them.
 	// A consumer who signs in to book cannot be removed here (FAILED_PRECONDITION).
 	DeleteConsumer(ctx context.Context, in *DeleteConsumerRequest, opts ...grpc.CallOption) (*DeleteConsumerResponse, error)
 }
@@ -165,13 +173,21 @@ func (c *consumerServiceClient) DeleteConsumer(ctx context.Context, in *DeleteCo
 // UpdateConsumer.
 type ConsumerServiceServer interface {
 	// CreateConsumer registers a tenant consumer; it creates no sign-in for them.
-	// One contact identifies the consumer and is the only one stored: with both, the
-	// email identifies them and the phone is not stored (keep it in metadata if you
-	// need it). Registering a contact that is already a consumer of this tenant
-	// returns that consumer; a consumer removed with DeleteConsumer is restored.
+	// The email identifies the consumer; without one, the phone does. Registering a
+	// contact that is already a consumer of this tenant returns that consumer. A
+	// consumer removed with DeleteConsumer is restored when the name is the same.
+	// Under another name a new consumer is registered, because the contact may belong
+	// to someone else by now.
+	// A phone sent with an email is stored too. A consumer the email finds takes it
+	// only when they have no phone and no other consumer has it; otherwise their phone
+	// stays as it is, and the answer shows the one stored. When the email is new and
+	// the phone is another consumer's, the call is rejected with AlreadyExists: leave
+	// the phone out to register a new consumer, or send the phone without an email to
+	// get the consumer who has it.
 	// Emails are matched and stored in lower case, phones in E.164; a phone that is
 	// not a valid number is matched and stored as given, without outer spaces.
-	// Rejected with AlreadyExists if external_id is used by another consumer. A
+	// Rejected with AlreadyExists if external_id is used by another consumer; one
+	// removed with DeleteConsumer still holds theirs. A
 	// registration that races another one for the same contact can fail with
 	// AlreadyExists or Aborted; retry it.
 	CreateConsumer(context.Context, *CreateConsumerRequest) (*CreateConsumerResponse, error)
@@ -185,7 +201,7 @@ type ConsumerServiceServer interface {
 	// to book: the name they use elsewhere does not change.
 	UpdateConsumer(context.Context, *UpdateConsumerRequest) (*UpdateConsumerResponse, error)
 	// DeleteConsumer removes the consumer from this tenant (soft; their bookings keep
-	// pointing at them). CreateConsumer with the same contact restores the consumer.
+	// pointing at them). CreateConsumer with the same contact and name restores them.
 	// A consumer who signs in to book cannot be removed here (FAILED_PRECONDITION).
 	DeleteConsumer(context.Context, *DeleteConsumerRequest) (*DeleteConsumerResponse, error)
 	mustEmbedUnimplementedConsumerServiceServer()

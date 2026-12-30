@@ -4009,8 +4009,8 @@ NO_SHOW), as the admin UI does. Requires book.moderate.</p></td>
                   <td>phone</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>Consumer phone. Optional, but email or phone is required. Used only when no
-email is given; then a phone longer than 20 characters is InvalidArgument. </p></td>
+                  <td><p>Consumer phone. Optional, but email or phone is required. Longer than 20
+characters is InvalidArgument. </p></td>
                 </tr>
               
                 <tr>
@@ -4388,13 +4388,21 @@ merged result may hold at most 50 keys. </p></td>
                 <td><a href="#extremo.api.external.consumers.v1.CreateConsumerRequest">CreateConsumerRequest</a></td>
                 <td><a href="#extremo.api.external.consumers.v1.CreateConsumerResponse">CreateConsumerResponse</a></td>
                 <td><p>CreateConsumer registers a tenant consumer; it creates no sign-in for them.
-One contact identifies the consumer and is the only one stored: with both, the
-email identifies them and the phone is not stored (keep it in metadata if you
-need it). Registering a contact that is already a consumer of this tenant
-returns that consumer; a consumer removed with DeleteConsumer is restored.
+The email identifies the consumer; without one, the phone does. Registering a
+contact that is already a consumer of this tenant returns that consumer. A
+consumer removed with DeleteConsumer is restored when the name is the same.
+Under another name a new consumer is registered, because the contact may belong
+to someone else by now.
+A phone sent with an email is stored too. A consumer the email finds takes it
+only when they have no phone and no other consumer has it; otherwise their phone
+stays as it is, and the answer shows the one stored. When the email is new and
+the phone is another consumer&#39;s, the call is rejected with AlreadyExists: leave
+the phone out to register a new consumer, or send the phone without an email to
+get the consumer who has it.
 Emails are matched and stored in lower case, phones in E.164; a phone that is
 not a valid number is matched and stored as given, without outer spaces.
-Rejected with AlreadyExists if external_id is used by another consumer. A
+Rejected with AlreadyExists if external_id is used by another consumer; one
+removed with DeleteConsumer still holds theirs. A
 registration that races another one for the same contact can fail with
 AlreadyExists or Aborted; retry it.</p></td>
               </tr>
@@ -4428,7 +4436,7 @@ to book: the name they use elsewhere does not change.</p></td>
                 <td><a href="#extremo.api.external.consumers.v1.DeleteConsumerRequest">DeleteConsumerRequest</a></td>
                 <td><a href="#extremo.api.external.consumers.v1.DeleteConsumerResponse">DeleteConsumerResponse</a></td>
                 <td><p>DeleteConsumer removes the consumer from this tenant (soft; their bookings keep
-pointing at them). CreateConsumer with the same contact restores the consumer.
+pointing at them). CreateConsumer with the same contact and name restores them.
 A consumer who signs in to book cannot be removed here (FAILED_PRECONDITION).</p></td>
               </tr>
             
