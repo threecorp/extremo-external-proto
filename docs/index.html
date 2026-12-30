@@ -4389,8 +4389,9 @@ merged result may hold at most 50 keys. </p></td>
                 <td><a href="#extremo.api.external.consumers.v1.CreateConsumerResponse">CreateConsumerResponse</a></td>
                 <td><p>CreateConsumer registers a tenant consumer; it creates no sign-in for them.
 The email identifies the consumer; without one, the phone does. Registering a
-contact that is already a consumer of this tenant returns that consumer. A
-consumer removed with DeleteConsumer is restored when the name is the same.
+contact that is already a consumer of this tenant returns that consumer
+under the name they have, even when you send another name. A consumer removed
+with DeleteConsumer is restored when the name is the same.
 Under another name a new consumer is registered, because the contact may belong
 to someone else by now.
 A phone sent with an email is stored too. A consumer the email finds takes it
@@ -4401,9 +4402,9 @@ the phone out to register a new consumer, or send the phone without an email to
 get the consumer who has it.
 Emails are matched and stored in lower case, phones in E.164; a phone that is
 not a valid number is matched and stored as given, without outer spaces.
-Rejected with AlreadyExists if external_id is used by another consumer; one
-removed with DeleteConsumer still holds theirs. A
-registration that races another one for the same contact can fail with
+Rejected with AlreadyExists if external_id is used by another consumer. The
+external_id of a consumer removed with DeleteConsumer cannot be used for another
+one. A registration that races another one for the same contact can fail with
 AlreadyExists or Aborted; retry it.</p></td>
               </tr>
             
