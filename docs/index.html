@@ -1018,9 +1018,10 @@ tenant among bookings). </p></td>
                   <td>repeated</td>
                   <td><p>Opaque ids of the staff on the booking (see Staff.id), in ascending order. Only
 a key that has role.read receives them; for any other key this is always empty.
-Empty with role.read means the booking names nobody. A booking made through
-CreateBooking has at most one; a booking made in the store may have several. A
-staff member who has since stopped working at the shop stays listed. </p></td>
+Empty with role.read means the booking names nobody of this shop. There may be
+several: CreateBooking and UpdateBooking name one at most, the shop may assign
+more. A staff member who has since stopped working at the shop stays listed. In
+a BookingEvent, these are the staff at the time of the read, not of the event. </p></td>
                 </tr>
               
             </tbody>
@@ -3752,7 +3753,8 @@ merged result may hold at most 50 keys. </p></td>
                   <td>optional</td>
                   <td><p>New staff member (Staff.id from StaffService.ListStaff), who replaces everyone
 assigned now. Unset keeps the staff; 0 removes them, so the booking names
-nobody. In JSON, send &#34;0&#34;, not null, to remove them. A staff member ListStaff
+nobody. When set, the booking is checked again as for a change of staff, also
+when this staff member is already on it. In JSON, send &#34;0&#34;, not null, to remove them. A staff member ListStaff
 does not return (unknown, no longer active, or another shop&#39;s) is NOT_FOUND. </p></td>
                 </tr>
               
@@ -3868,8 +3870,8 @@ member, checked as the admin UI checks it: one who is not on shift, is away or
 does not provide every service is
 BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING, and one who has another booking
 then is BOOKING_CONFLICT_REASON_STAFF_BOOKED (also time off, when the shop does
-not follow shifts). When no staff member at all is on shift, the reason is
-BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY. When two bookings race for the same free
+not follow shifts). When capacity follows shifts and no staff member at all is
+working then, the reason is BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY. When two bookings race for the same free
 time, one may return ABORTED; retry it with the same idempotency_key.
 Requires book.create. Supply idempotency_key to make retries safe. For 24
 hours after the booking is created, resending the same request with the same

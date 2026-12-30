@@ -69,7 +69,9 @@ To let a consumer choose a staff member, list the staff with `ListStaff`, pass t
 | The staff member is not on shift or is away (only when capacity follows shifts) | `INVALID_ARGUMENT`, `BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING` | `FULL` |
 | The staff member has another booking then, or has time off when the shop does not follow shifts | `INVALID_ARGUMENT`, `BOOKING_CONFLICT_REASON_STAFF_BOOKED` | `FULL` |
 
-When no staff member at all is on shift, the reason is `BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY`, whoever is named.
+When several of these apply, the answer names one of them. A time outside business hours is `BOOKING_CONFLICT_REASON_OUTSIDE_BUSINESS_HOURS` whoever is named, and when capacity follows shifts and no staff member at all is working then, the reason is `BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY`.
+
+`UpdateBooking` checks the staff member whenever `staff_id` is set, also when they are already on the booking; leave it unset to change only the name or the description.
 
 Consumer ids were reissued when consumers became each tenant's own records: a `Consumer.id` (or a `Booking.consumer_ids` entry) stored before that change may name no consumer or a different one. Look each consumer up again with `ListConsumers` (by `external_id`) or `CreateConsumer` (same contact, which returns the existing consumer) and store the new id.
 

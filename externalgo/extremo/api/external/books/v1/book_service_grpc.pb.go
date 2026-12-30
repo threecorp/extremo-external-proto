@@ -74,8 +74,8 @@ type BookServiceClient interface {
 	// does not provide every service is
 	// BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING, and one who has another booking
 	// then is BOOKING_CONFLICT_REASON_STAFF_BOOKED (also time off, when the shop does
-	// not follow shifts). When no staff member at all is on shift, the reason is
-	// BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY. When two bookings race for the same free
+	// not follow shifts). When capacity follows shifts and no staff member at all is
+	// working then, the reason is BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY. When two bookings race for the same free
 	// time, one may return ABORTED; retry it with the same idempotency_key.
 	// Requires book.create. Supply idempotency_key to make retries safe. For 24
 	// hours after the booking is created, resending the same request with the same
@@ -230,8 +230,8 @@ type BookServiceServer interface {
 	// does not provide every service is
 	// BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING, and one who has another booking
 	// then is BOOKING_CONFLICT_REASON_STAFF_BOOKED (also time off, when the shop does
-	// not follow shifts). When no staff member at all is on shift, the reason is
-	// BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY. When two bookings race for the same free
+	// not follow shifts). When capacity follows shifts and no staff member at all is
+	// working then, the reason is BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY. When two bookings race for the same free
 	// time, one may return ABORTED; retry it with the same idempotency_key.
 	// Requires book.create. Supply idempotency_key to make retries safe. For 24
 	// hours after the booking is created, resending the same request with the same

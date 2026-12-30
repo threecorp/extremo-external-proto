@@ -1488,9 +1488,10 @@ type Booking struct {
 	Metadata map[string]string `protobuf:"bytes,11,rep,name=metadata,proto3" json:"metadata,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
 	// Opaque ids of the staff on the booking (see Staff.id), in ascending order. Only
 	// a key that has role.read receives them; for any other key this is always empty.
-	// Empty with role.read means the booking names nobody. A booking made through
-	// CreateBooking has at most one; a booking made in the store may have several. A
-	// staff member who has since stopped working at the shop stays listed.
+	// Empty with role.read means the booking names nobody of this shop. There may be
+	// several: CreateBooking and UpdateBooking name one at most, the shop may assign
+	// more. A staff member who has since stopped working at the shop stays listed. In
+	// a BookingEvent, these are the staff at the time of the read, not of the event.
 	StaffIds []uint64 `protobuf:"varint,12,rep,packed,name=staff_ids,json=staffIds,proto3" json:"staff_ids,omitempty"`
 }
 

@@ -543,7 +543,8 @@ type UpdateBookingRequest struct {
 	Metadata map[string]string `protobuf:"bytes,9,rep,name=metadata,proto3" json:"metadata,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
 	// New staff member (Staff.id from StaffService.ListStaff), who replaces everyone
 	// assigned now. Unset keeps the staff; 0 removes them, so the booking names
-	// nobody. In JSON, send "0", not null, to remove them. A staff member ListStaff
+	// nobody. When set, the booking is checked again as for a change of staff, also
+	// when this staff member is already on it. In JSON, send "0", not null, to remove them. A staff member ListStaff
 	// does not return (unknown, no longer active, or another shop's) is NOT_FOUND.
 	StaffId *uint64 `protobuf:"varint,10,opt,name=staff_id,json=staffId,proto3,oneof" json:"staff_id,omitempty"`
 }
