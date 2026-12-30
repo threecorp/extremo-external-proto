@@ -51,7 +51,8 @@ type ListSlotsRequest struct {
 	// Optional consumer the booking is for (Consumer.id). When set, slots that
 	// would overlap one of this consumer's own live bookings are FULL, because
 	// CreateBooking / UpdateBooking reject a consumer's double booking. A consumer
-	// that cannot book (pending or deactivated) is INVALID_ARGUMENT.
+	// that can no longer book (deactivated) is INVALID_ARGUMENT, unless they
+	// are already on the booking in exclude_booking_id: UpdateBooking keeps them.
 	ConsumerId uint64 `protobuf:"varint,6,opt,name=consumer_id,json=consumerId,proto3" json:"consumer_id,omitempty"`
 	// Optional booking being rescheduled (Booking.id). When set, that booking is
 	// not counted, as UpdateBooking does not count it against itself, and the slots
