@@ -4394,12 +4394,11 @@ under the name they have, even when you send another name. A consumer removed
 with DeleteConsumer is restored when the name is the same.
 Under another name a new consumer is registered, because the contact may belong
 to someone else by now.
-A phone sent with an email is stored too. A consumer the email finds takes it
-only when they have no phone and no other consumer has it; otherwise their phone
-stays as it is, and the answer shows the one stored. When the email is new and
-the phone is another consumer&#39;s, the call is rejected with AlreadyExists: leave
-the phone out to register a new consumer, or send the phone without an email to
-get the consumer who has it.
+A phone sent with an email is stored when a new consumer is registered. A
+consumer there is, or one restored, keeps the contacts they have, and the answer
+shows them. When the email is new and the phone is another consumer&#39;s, the call
+is rejected with AlreadyExists: leave the phone out to register a new consumer,
+or send the phone without an email to get the consumer who has it.
 Emails are matched and stored in lower case, phones in E.164; a phone that is
 not a valid number is matched and stored as given, without outer spaces.
 Rejected with AlreadyExists if external_id is used by another consumer. The
