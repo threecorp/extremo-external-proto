@@ -1012,6 +1012,17 @@ tenant among bookings). </p></td>
                   <td><p>Partner key-value pairs set on this booking (Stripe-style metadata). </p></td>
                 </tr>
               
+                <tr>
+                  <td>staff_ids</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td>repeated</td>
+                  <td><p>Opaque ids of the staff on the booking (see Staff.id), in ascending order. Only
+a key that has role.read receives them; for any other key this is always empty.
+Empty with role.read means the booking names nobody. A booking made through
+CreateBooking has at most one; a booking made in the store may have several. A
+staff member who has since stopped working at the shop stays listed. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
@@ -1743,13 +1754,15 @@ the theme of its website, which this API does not expose. </p></td>
               <tr>
                 <td>BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING</td>
                 <td>2</td>
-                <td><p>The requested staff member is not on shift for the requested time.</p></td>
+                <td><p>The staff member of the booking cannot take it: not on shift for the requested
+time, away then, or does not provide every service.</p></td>
               </tr>
             
               <tr>
                 <td>BOOKING_CONFLICT_REASON_STAFF_BOOKED</td>
                 <td>3</td>
-                <td><p>The requested staff member already serves another booking at that time.</p></td>
+                <td><p>The staff member of the booking already serves another booking at that time or,
+when the shop does not follow shifts, has time off then.</p></td>
               </tr>
             
               <tr>
@@ -2836,7 +2849,23 @@ that cannot book (pending or deactivated) is INVALID_ARGUMENT. </p></td>
                   <td></td>
                   <td><p>Optional booking being rescheduled (Booking.id). When set, that booking is
 not counted, as UpdateBooking does not count it against itself, and the slots
-are checked for the staff and consumers it keeps, as UpdateBooking checks them. </p></td>
+are checked for the staff and consumers it keeps, as UpdateBooking checks them.
+staff_id, when set, replaces the staff it keeps. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>staff_id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td>optional</td>
+                  <td><p>Optional staff member the booking is for (Staff.id from
+StaffService.ListStaff): the staff_id CreateBooking or UpdateBooking will
+receive. When set, a slot this staff member cannot take is FULL: they do not
+provide every service, have another booking or time off then or, when capacity
+follows shifts (TenantBookingSetting.calendar_sync_attendance), are not on
+shift. Left unset, the slots are for a booking that names no staff member or,
+with exclude_booking_id, for the staff the booking has now. 0 is always for a
+booking that names no staff member. A staff member ListStaff does not return
+(unknown, no longer active, or another shop&#39;s) is NOT_FOUND. </p></td>
                 </tr>
               
             </tbody>
@@ -3275,6 +3304,16 @@ booking as it is now, instead of creating a duplicate (see CreateBooking). </p><
 square brackets; value up to 500 chars). </p></td>
                 </tr>
               
+                <tr>
+                  <td>staff_id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td></td>
+                  <td><p>Optional staff member to book (Staff.id from StaffService.ListStaff). Unset or
+0 names nobody. The booking is refused when this staff member cannot take it
+(see CreateBooking). A staff member ListStaff does not return (unknown, no
+longer active, or another shop&#39;s) is NOT_FOUND. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
@@ -3457,6 +3496,16 @@ tagged with an external_id / metadata through it; other bookings are excluded. <
                   <td><a href="#uint64">uint64</a></td>
                   <td></td>
                   <td><p>When set, return only bookings that include this consumer (see Consumer.id). </p></td>
+                </tr>
+              
+                <tr>
+                  <td>staff_id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td></td>
+                  <td><p>When set, return only bookings with this staff member (see Staff.id),
+including one who has since stopped working at the shop. Also requires
+role.read (PERMISSION_DENIED without it). An id that is on no booking of this
+tenant returns an empty page. </p></td>
                 </tr>
               
             </tbody>
@@ -3697,6 +3746,16 @@ Up to 100 entries per request, so removals and additions fit in one call; the
 merged result may hold at most 50 keys. </p></td>
                 </tr>
               
+                <tr>
+                  <td>staff_id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td>optional</td>
+                  <td><p>New staff member (Staff.id from StaffService.ListStaff), who replaces everyone
+assigned now. Unset keeps the staff; 0 removes them, so the booking names
+nobody. In JSON, send &#34;0&#34;, not null, to remove them. A staff member ListStaff
+does not return (unknown, no longer active, or another shop&#39;s) is NOT_FOUND. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
@@ -3804,7 +3863,13 @@ new booking (DRAFT, or RESERVED when the tenant auto-accepts).
 A slot the schedule cannot take returns INVALID_ARGUMENT with a
 google.rpc.ErrorInfo detail (domain &#34;extremo.api.external&#34;) whose reason is a
 BookingConflictReason name: outside business hours, starting within 30
-minutes, or no free staff / seat. When two bookings race for the same free
+minutes, or no free staff / seat. With staff_id the booking names one staff
+member, checked as the admin UI checks it: one who is not on shift, is away or
+does not provide every service is
+BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING, and one who has another booking
+then is BOOKING_CONFLICT_REASON_STAFF_BOOKED (also time off, when the shop does
+not follow shifts). When no staff member at all is on shift, the reason is
+BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY. When two bookings race for the same free
 time, one may return ABORTED; retry it with the same idempotency_key.
 Requires book.create. Supply idempotency_key to make retries safe. For 24
 hours after the booking is created, resending the same request with the same
@@ -3819,14 +3884,14 @@ detect a retry, and the request is handled as a new booking request.</p></td>
                 <td>UpdateBooking</td>
                 <td><a href="#extremo.api.external.books.v1.UpdateBookingRequest">UpdateBookingRequest</a></td>
                 <td><a href="#extremo.api.external.books.v1.UpdateBookingResponse">UpdateBookingResponse</a></td>
-                <td><p>UpdateBooking changes a booking&#39;s time / services / name / desc, and its
-external_id / metadata. Requires book.update. Pass expected_updated_at (from
+                <td><p>UpdateBooking changes a booking&#39;s time / services / staff / name / desc, and
+its external_id / metadata. Requires book.update. Pass expected_updated_at (from
 Booking.updated_at) for optimistic concurrency; a mismatch returns ABORTED.
 Changing only external_id / metadata leaves the booking itself untouched.
-A new time or service set the schedule cannot take is rejected the same way
+A new time, service set or staff member the schedule cannot take is rejected the same way
 as CreateBooking (INVALID_ARGUMENT &#43; google.rpc.ErrorInfo); a new start needs
 the same 30 minutes&#39; notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
-starts within 30 minutes keeps its time and services: changing them returns
+starts within 30 minutes keeps its time, services and staff: changing them returns
 INVALID_ARGUMENT without ErrorInfo. A call that changes the booking itself
 (not only external_id / metadata) without expected_updated_at returns ABORTED
 when a change was committed after this call read the booking.</p></td>

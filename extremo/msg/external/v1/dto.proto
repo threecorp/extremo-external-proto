@@ -253,9 +253,11 @@ enum BookingConflictReason {
   BOOKING_CONFLICT_REASON_UNSPECIFIED = 0;
   // No staff member is on shift for the requested time.
   BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY = 1;
-  // The requested staff member is not on shift for the requested time.
+  // The staff member of the booking cannot take it: not on shift for the requested
+  // time, away then, or does not provide every service.
   BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING = 2;
-  // The requested staff member already serves another booking at that time.
+  // The staff member of the booking already serves another booking at that time or,
+  // when the shop does not follow shifts, has time off then.
   BOOKING_CONFLICT_REASON_STAFF_BOOKED = 3;
   // Every seat or staff member is taken for the requested time.
   BOOKING_CONFLICT_REASON_CAPACITY_FULL = 4;
@@ -338,6 +340,12 @@ message Booking {
   string external_id = 10;
   // Partner key-value pairs set on this booking (Stripe-style metadata).
   map<string, string> metadata = 11;
+  // Opaque ids of the staff on the booking (see Staff.id), in ascending order. Only
+  // a key that has role.read receives them; for any other key this is always empty.
+  // Empty with role.read means the booking names nobody. A booking made through
+  // CreateBooking has at most one; a booking made in the store may have several. A
+  // staff member who has since stopped working at the shop stays listed.
+  repeated uint64 staff_ids = 12;
 }
 
 // Consumer is one of a tenant's own consumer records as managed over the external

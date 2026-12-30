@@ -57,7 +57,18 @@ message ListSlotsRequest {
   // Optional booking being rescheduled (Booking.id). When set, that booking is
   // not counted, as UpdateBooking does not count it against itself, and the slots
   // are checked for the staff and consumers it keeps, as UpdateBooking checks them.
+  // staff_id, when set, replaces the staff it keeps.
   uint64 exclude_booking_id = 7;
+  // Optional staff member the booking is for (Staff.id from
+  // StaffService.ListStaff): the staff_id CreateBooking or UpdateBooking will
+  // receive. When set, a slot this staff member cannot take is FULL: they do not
+  // provide every service, have another booking or time off then or, when capacity
+  // follows shifts (TenantBookingSetting.calendar_sync_attendance), are not on
+  // shift. Left unset, the slots are for a booking that names no staff member or,
+  // with exclude_booking_id, for the staff the booking has now. 0 is always for a
+  // booking that names no staff member. A staff member ListStaff does not return
+  // (unknown, no longer active, or another shop's) is NOT_FOUND.
+  optional uint64 staff_id = 8;
 }
 
 // ListSlotsResponse is the computed availability grid for the requested range.
