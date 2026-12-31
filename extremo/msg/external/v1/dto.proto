@@ -326,8 +326,9 @@ message Booking {
   // Opaque ids of the services booked (see Service.id). May be empty for
   // bookings that predate service linkage.
   repeated uint64 service_ids = 7;
-  // Last modification time (UTC). Echo this back as UpdateBookingRequest
-  // .expected_updated_at for optimistic concurrency control.
+  // Last modification time (UTC). Echo this back as expected_updated_at of
+  // UpdateBooking, CancelBooking, AcceptBooking, RejectBooking or NoShowBooking for
+  // optimistic concurrency control.
   google.protobuf.Timestamp updated_at = 8;
   // Opaque ids of the consumers on the booking (see Consumer.id, including the
   // note on reissued ids). A booking made through CreateBooking has one; a booking
