@@ -236,10 +236,10 @@ message UpdateBookingRequest {
   google.protobuf.Timestamp start_at = 3;
   // Optional new service set (opaque service ids).
   repeated uint64 service_ids = 4;
-  // New title (empty = unchanged).
-  string name = 5 [(buf.validate.field).string.max_len = 255];
-  // New note (empty = unchanged).
-  string desc = 6 [(buf.validate.field).string.max_len = 1024];
+  // New title. Unset keeps the title; an empty string removes it.
+  optional string name = 5 [(buf.validate.field).string.max_len = 255];
+  // New note. Unset keeps the note; an empty string removes it.
+  optional string desc = 6 [(buf.validate.field).string.max_len = 1024];
   // New partner's own id (empty = unchanged).
   string external_id = 7 [(buf.validate.field).string.max_len = 255];
   // Optimistic-lock guard. When set, the update is rejected with ABORTED if the
