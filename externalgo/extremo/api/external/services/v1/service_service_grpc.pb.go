@@ -57,11 +57,14 @@ type ServiceServiceClient interface {
 	// service.create.
 	CreateService(ctx context.Context, in *CreateServiceRequest, opts ...grpc.CallOption) (*CreateServiceResponse, error)
 	// UpdateService changes the fields set in the request and keeps the others.
-	// Requires service.update.
+	// The result is checked as a whole: a new parent_id that breaks a rule of
+	// ServiceAddons for add-ons already set returns INVALID_ARGUMENT. Requires
+	// service.update.
 	UpdateService(ctx context.Context, in *UpdateServiceRequest, opts ...grpc.CallOption) (*UpdateServiceResponse, error)
 	// ReorderServices sets the parent and the display order of several services at
 	// once, as dragging the menu tree in the admin UI does. All the moves apply, or
-	// none do. Requires service.update.
+	// none do. A move that breaks a rule of ServiceAddons for add-ons already set
+	// returns INVALID_ARGUMENT. Requires service.update.
 	ReorderServices(ctx context.Context, in *ReorderServicesRequest, opts ...grpc.CallOption) (*ReorderServicesResponse, error)
 	// AddServiceImage uploads an image for a service. Requires service.update.
 	AddServiceImage(ctx context.Context, in *AddServiceImageRequest, opts ...grpc.CallOption) (*AddServiceImageResponse, error)
@@ -195,11 +198,14 @@ type ServiceServiceServer interface {
 	// service.create.
 	CreateService(context.Context, *CreateServiceRequest) (*CreateServiceResponse, error)
 	// UpdateService changes the fields set in the request and keeps the others.
-	// Requires service.update.
+	// The result is checked as a whole: a new parent_id that breaks a rule of
+	// ServiceAddons for add-ons already set returns INVALID_ARGUMENT. Requires
+	// service.update.
 	UpdateService(context.Context, *UpdateServiceRequest) (*UpdateServiceResponse, error)
 	// ReorderServices sets the parent and the display order of several services at
 	// once, as dragging the menu tree in the admin UI does. All the moves apply, or
-	// none do. Requires service.update.
+	// none do. A move that breaks a rule of ServiceAddons for add-ons already set
+	// returns INVALID_ARGUMENT. Requires service.update.
 	ReorderServices(context.Context, *ReorderServicesRequest) (*ReorderServicesResponse, error)
 	// AddServiceImage uploads an image for a service. Requires service.update.
 	AddServiceImage(context.Context, *AddServiceImageRequest) (*AddServiceImageResponse, error)

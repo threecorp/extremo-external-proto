@@ -36,8 +36,9 @@ const (
 type AvailabilityServiceClient interface {
 	// ListSlots returns per-slot availability (AVAILABLE / BUSY / FULL) for a
 	// tenant's service, or several services booked together, over a date range.
-	// Services CreateBooking would refuse together, such as one that is_addon_only
-	// without a service offering it, return INVALID_ARGUMENT.
+	// Services that break the add-on rules of CreateBooking return INVALID_ARGUMENT.
+	// With exclude_booking_id the services are checked as UpdateBooking checks them:
+	// not at all when they are the ones the booking has.
 	ListSlots(ctx context.Context, in *ListSlotsRequest, opts ...grpc.CallOption) (*ListSlotsResponse, error)
 }
 
@@ -68,8 +69,9 @@ func (c *availabilityServiceClient) ListSlots(ctx context.Context, in *ListSlots
 type AvailabilityServiceServer interface {
 	// ListSlots returns per-slot availability (AVAILABLE / BUSY / FULL) for a
 	// tenant's service, or several services booked together, over a date range.
-	// Services CreateBooking would refuse together, such as one that is_addon_only
-	// without a service offering it, return INVALID_ARGUMENT.
+	// Services that break the add-on rules of CreateBooking return INVALID_ARGUMENT.
+	// With exclude_booking_id the services are checked as UpdateBooking checks them:
+	// not at all when they are the ones the booking has.
 	ListSlots(context.Context, *ListSlotsRequest) (*ListSlotsResponse, error)
 	mustEmbedUnimplementedAvailabilityServiceServer()
 }

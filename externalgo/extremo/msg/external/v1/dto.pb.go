@@ -558,7 +558,7 @@ type Service struct {
 	// service that lists it in addon_ids.
 	IsAddonOnly bool `protobuf:"varint,13,opt,name=is_addon_only,json=isAddonOnly,proto3" json:"is_addon_only,omitempty"`
 	// Services (Service.id) offered as add-ons when booking this one, in display
-	// order. To book one, send its id next to this service's id in service_ids.
+	// order. To book one, include both ids in the same service_ids.
 	AddonIds []uint64 `protobuf:"varint,14,rep,packed,name=addon_ids,json=addonIds,proto3" json:"addon_ids,omitempty"`
 }
 

@@ -1324,7 +1324,7 @@ service that lists it in addon_ids. </p></td>
                   <td><a href="#uint64">uint64</a></td>
                   <td>repeated</td>
                   <td><p>Services (Service.id) offered as add-ons when booking this one, in display
-order. To book one, send its id next to this service&#39;s id in service_ids. </p></td>
+order. To book one, include both ids in the same service_ids. </p></td>
                 </tr>
               
             </tbody>
@@ -2917,8 +2917,9 @@ are checked for the staff and consumers it keeps, as UpdateBooking checks them. 
                 <td><a href="#extremo.api.external.availability.v1.ListSlotsResponse">ListSlotsResponse</a></td>
                 <td><p>ListSlots returns per-slot availability (AVAILABLE / BUSY / FULL) for a
 tenant&#39;s service, or several services booked together, over a date range.
-Services CreateBooking would refuse together, such as one that is_addon_only
-without a service offering it, return INVALID_ARGUMENT.</p></td>
+Services that break the add-on rules of CreateBooking return INVALID_ARGUMENT.
+With exclude_booking_id the services are checked as UpdateBooking checks them:
+not at all when they are the ones the booking has.</p></td>
               </tr>
             
           </tbody>
@@ -3829,9 +3830,12 @@ google.rpc.ErrorInfo detail (domain &#34;extremo.api.external&#34;) whose reason
 BookingConflictReason name: outside business hours, starting within 30
 minutes, or no free staff / seat. When two bookings race for the same free
 time, one may return ABORTED; retry it with the same idempotency_key.
-A service that is_addon_only without a service offering it (Service.addon_ids)
-in the same service_ids, or an add-on above or below another booked service in
-the menu tree, returns INVALID_ARGUMENT without ErrorInfo.
+Two add-on rules return INVALID_ARGUMENT without ErrorInfo when broken. A
+service that is_addon_only needs, in the same service_ids, a service that lists
+it in addon_ids. An add-on (a service that is_addon_only, or that another one
+in service_ids lists in addon_ids) cannot be booked with a service above or
+below it in the menu tree: the total of one already includes the other. Services
+that are not add-ons may be.
 Requires book.create. Supply idempotency_key to make retries safe. For 24
 hours after the booking is created, resending the same request with the same
 key returns that booking as it is now (with any later change or
@@ -3853,9 +3857,12 @@ A new time or service set the schedule cannot take is rejected the same way
 as CreateBooking (INVALID_ARGUMENT &#43; google.rpc.ErrorInfo); a new start needs
 the same 30 minutes&#39; notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
 starts within 30 minutes keeps its time and services: changing them returns
-INVALID_ARGUMENT without ErrorInfo. A new service set follows the add-on rules
-of CreateBooking; the services the booking already has are checked again only
-when one is removed or replaced. A call that changes the booking itself
+INVALID_ARGUMENT without ErrorInfo. A changed service set follows the add-on
+rules of CreateBooking. When services are only added, the ones the booking
+already has are not checked against each other, so a booking survives a later
+change of the shop&#39;s add-ons. When any is removed or replaced, all are checked;
+a booked service that the shop deleted since counts as removed. A call that
+changes the booking itself
 (not only external_id / metadata) without expected_updated_at returns ABORTED
 when a change was committed after this call read the booking.</p></td>
               </tr>
@@ -4673,7 +4680,7 @@ A consumer who signs in to book cannot be removed here (FAILED_PRECONDITION).</p
                   <td><a href="#int32">int32</a></td>
                   <td></td>
                   <td><p>The service&#39;s own duration in seconds (1..43200), children excluded. 0 is
-accepted only with is_addon_only: an add-on that takes no extra time. </p></td>
+accepted only with is_addon_only, for an add-on with no time of its own. </p></td>
                 </tr>
               
                 <tr>
@@ -5038,9 +5045,9 @@ Service.is_addon_only). </p></td>
                   <td>service_ids</td>
                   <td><a href="#uint64">uint64</a></td>
                   <td>repeated</td>
-                  <td><p>The add-ons (Service.id), of the same tenant. No two of the service and its
-add-ons may be above or below one another in the menu tree, and a service that
-is_addon_only has no add-ons. </p></td>
+                  <td><p>The add-ons (Service.id), of the same tenant. The service itself cannot be one.
+No two of the service and its add-ons may be above or below one another in the
+menu tree, and a service that is_addon_only has no add-ons. </p></td>
                 </tr>
               
             </tbody>
@@ -5265,8 +5272,9 @@ is_addon_only has no add-ons. </p></td>
                   <td>duration</td>
                   <td><a href="#int32">int32</a></td>
                   <td>optional</td>
-                  <td><p>New own duration in seconds; 0 only for a service that is_addon_only (see
-CreateServiceRequest.duration). </p></td>
+                  <td><p>New own duration in seconds. A service may have 0 only while it is_addon_only,
+so clearing is_addon_only on one with 0 needs a positive duration in the same
+request. </p></td>
                 </tr>
               
                 <tr>
@@ -5372,7 +5380,9 @@ service.create.</p></td>
                 <td><a href="#extremo.api.external.services.v1.UpdateServiceRequest">UpdateServiceRequest</a></td>
                 <td><a href="#extremo.api.external.services.v1.UpdateServiceResponse">UpdateServiceResponse</a></td>
                 <td><p>UpdateService changes the fields set in the request and keeps the others.
-Requires service.update.</p></td>
+The result is checked as a whole: a new parent_id that breaks a rule of
+ServiceAddons for add-ons already set returns INVALID_ARGUMENT. Requires
+service.update.</p></td>
               </tr>
             
               <tr>
@@ -5381,7 +5391,8 @@ Requires service.update.</p></td>
                 <td><a href="#extremo.api.external.services.v1.ReorderServicesResponse">ReorderServicesResponse</a></td>
                 <td><p>ReorderServices sets the parent and the display order of several services at
 once, as dragging the menu tree in the admin UI does. All the moves apply, or
-none do. Requires service.update.</p></td>
+none do. A move that breaks a rule of ServiceAddons for add-ons already set
+returns INVALID_ARGUMENT. Requires service.update.</p></td>
               </tr>
             
               <tr>

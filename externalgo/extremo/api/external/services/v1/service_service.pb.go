@@ -260,9 +260,9 @@ type ServiceAddons struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// The add-ons (Service.id), of the same tenant. No two of the service and its
-	// add-ons may be above or below one another in the menu tree, and a service that
-	// is_addon_only has no add-ons.
+	// The add-ons (Service.id), of the same tenant. The service itself cannot be one.
+	// No two of the service and its add-ons may be above or below one another in the
+	// menu tree, and a service that is_addon_only has no add-ons.
 	ServiceIds []uint64 `protobuf:"varint,1,rep,packed,name=service_ids,json=serviceIds,proto3" json:"service_ids,omitempty"`
 }
 
@@ -318,7 +318,7 @@ type CreateServiceRequest struct {
 	// Description.
 	Desc string `protobuf:"bytes,4,opt,name=desc,proto3" json:"desc,omitempty"`
 	// The service's own duration in seconds (1..43200), children excluded. 0 is
-	// accepted only with is_addon_only: an add-on that takes no extra time.
+	// accepted only with is_addon_only, for an add-on with no time of its own.
 	Duration int32 `protobuf:"varint,5,opt,name=duration,proto3" json:"duration,omitempty"`
 	// The service's own price in the tenant's minor currency unit, children
 	// excluded (0..100000000). 0 means the service has no price: a free service
@@ -490,8 +490,9 @@ type UpdateServiceRequest struct {
 	Name *string `protobuf:"bytes,4,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	// New description.
 	Desc *string `protobuf:"bytes,5,opt,name=desc,proto3,oneof" json:"desc,omitempty"`
-	// New own duration in seconds; 0 only for a service that is_addon_only (see
-	// CreateServiceRequest.duration).
+	// New own duration in seconds. A service may have 0 only while it is_addon_only,
+	// so clearing is_addon_only on one with 0 needs a positive duration in the same
+	// request.
 	Duration *int32 `protobuf:"varint,6,opt,name=duration,proto3,oneof" json:"duration,omitempty"`
 	// New own price; 0 means no price (see CreateServiceRequest.price).
 	Price *int64 `protobuf:"varint,7,opt,name=price,proto3,oneof" json:"price,omitempty"`

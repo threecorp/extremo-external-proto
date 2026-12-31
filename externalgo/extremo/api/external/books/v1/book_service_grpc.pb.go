@@ -70,9 +70,12 @@ type BookServiceClient interface {
 	// BookingConflictReason name: outside business hours, starting within 30
 	// minutes, or no free staff / seat. When two bookings race for the same free
 	// time, one may return ABORTED; retry it with the same idempotency_key.
-	// A service that is_addon_only without a service offering it (Service.addon_ids)
-	// in the same service_ids, or an add-on above or below another booked service in
-	// the menu tree, returns INVALID_ARGUMENT without ErrorInfo.
+	// Two add-on rules return INVALID_ARGUMENT without ErrorInfo when broken. A
+	// service that is_addon_only needs, in the same service_ids, a service that lists
+	// it in addon_ids. An add-on (a service that is_addon_only, or that another one
+	// in service_ids lists in addon_ids) cannot be booked with a service above or
+	// below it in the menu tree: the total of one already includes the other. Services
+	// that are not add-ons may be.
 	// Requires book.create. Supply idempotency_key to make retries safe. For 24
 	// hours after the booking is created, resending the same request with the same
 	// key returns that booking as it is now (with any later change or
@@ -89,9 +92,12 @@ type BookServiceClient interface {
 	// as CreateBooking (INVALID_ARGUMENT + google.rpc.ErrorInfo); a new start needs
 	// the same 30 minutes' notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
 	// starts within 30 minutes keeps its time and services: changing them returns
-	// INVALID_ARGUMENT without ErrorInfo. A new service set follows the add-on rules
-	// of CreateBooking; the services the booking already has are checked again only
-	// when one is removed or replaced. A call that changes the booking itself
+	// INVALID_ARGUMENT without ErrorInfo. A changed service set follows the add-on
+	// rules of CreateBooking. When services are only added, the ones the booking
+	// already has are not checked against each other, so a booking survives a later
+	// change of the shop's add-ons. When any is removed or replaced, all are checked;
+	// a booked service that the shop deleted since counts as removed. A call that
+	// changes the booking itself
 	// (not only external_id / metadata) without expected_updated_at returns ABORTED
 	// when a change was committed after this call read the booking.
 	UpdateBooking(ctx context.Context, in *UpdateBookingRequest, opts ...grpc.CallOption) (*UpdateBookingResponse, error)
@@ -225,9 +231,12 @@ type BookServiceServer interface {
 	// BookingConflictReason name: outside business hours, starting within 30
 	// minutes, or no free staff / seat. When two bookings race for the same free
 	// time, one may return ABORTED; retry it with the same idempotency_key.
-	// A service that is_addon_only without a service offering it (Service.addon_ids)
-	// in the same service_ids, or an add-on above or below another booked service in
-	// the menu tree, returns INVALID_ARGUMENT without ErrorInfo.
+	// Two add-on rules return INVALID_ARGUMENT without ErrorInfo when broken. A
+	// service that is_addon_only needs, in the same service_ids, a service that lists
+	// it in addon_ids. An add-on (a service that is_addon_only, or that another one
+	// in service_ids lists in addon_ids) cannot be booked with a service above or
+	// below it in the menu tree: the total of one already includes the other. Services
+	// that are not add-ons may be.
 	// Requires book.create. Supply idempotency_key to make retries safe. For 24
 	// hours after the booking is created, resending the same request with the same
 	// key returns that booking as it is now (with any later change or
@@ -244,9 +253,12 @@ type BookServiceServer interface {
 	// as CreateBooking (INVALID_ARGUMENT + google.rpc.ErrorInfo); a new start needs
 	// the same 30 minutes' notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
 	// starts within 30 minutes keeps its time and services: changing them returns
-	// INVALID_ARGUMENT without ErrorInfo. A new service set follows the add-on rules
-	// of CreateBooking; the services the booking already has are checked again only
-	// when one is removed or replaced. A call that changes the booking itself
+	// INVALID_ARGUMENT without ErrorInfo. A changed service set follows the add-on
+	// rules of CreateBooking. When services are only added, the ones the booking
+	// already has are not checked against each other, so a booking survives a later
+	// change of the shop's add-ons. When any is removed or replaced, all are checked;
+	// a booked service that the shop deleted since counts as removed. A call that
+	// changes the booking itself
 	// (not only external_id / metadata) without expected_updated_at returns ABORTED
 	// when a change was committed after this call read the booking.
 	UpdateBooking(context.Context, *UpdateBookingRequest) (*UpdateBookingResponse, error)
