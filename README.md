@@ -24,8 +24,21 @@ The external surface is **authenticated** (per-tenant API key + scopes) and dist
 
 Send the shop's API key as a bearer token in the `authorization` metadata of every call. Keys start with `extk_` and are issued from the admin panel.
 
+In the examples, replace `api.example.com` with the host you were given, `extk_...` with your key and `1` with the id of the shop that issued the key; the key needs the `tenant.read` scope.
+
 ```bash
-grpcurl -H "authorization: bearer extk_..." \
+buf curl --protocol grpc \
+  --schema https://github.com/threecorp/extremo-external-proto.git \
+  -H "authorization: bearer extk_..." \
+  -d '{"tenant_id": 1}' \
+  https://api.example.com/extremo.api.external.tenants.v1.TenantService/GetTenant
+```
+
+Do not rely on gRPC server reflection: a client needs these protos. `buf curl` reads them from this repository; for `grpcurl`, build a descriptor set once and pass it:
+
+```bash
+buf build https://github.com/threecorp/extremo-external-proto.git -o external.binpb
+grpcurl -protoset external.binpb -H "authorization: bearer extk_..." \
   -d '{"tenant_id": 1}' \
   api.example.com:443 extremo.api.external.tenants.v1.TenantService/GetTenant
 ```
@@ -50,7 +63,7 @@ Each API key is granted a subset of these scopes; every RPC checks the scope it 
 | `consumer.write` | Register, update and deactivate the tenant's consumers |
 | `service.create` | **Create** a service (`CreateService`) |
 | `service.update` | **Change** services and their images (`UpdateService` / `ReorderServices` / the service image RPCs) |
-| `tenant.update` | **Change** the shop's settings, profile, address, theme and images |
+| `tenant.update` | **Change** the shop's settings, profile, address and images (`UpdateTenantTheme` is deprecated and always returns `FAILED_PRECONDITION`) |
 | `role.read` | List the staff members who can take shifts (`ListStaff`) |
 | `attendance.read` | Read staff shifts and their breaks (`ListAttendances`) |
 | `attendance.create` | **Create** a shift (`CreateAttendance`) |
@@ -58,7 +71,7 @@ Each API key is granted a subset of these scopes; every RPC checks the scope it 
 | `attendance.reassign` | **Move** a shift to another staff member (with `attendance.update`) |
 | `attendance.delete` | **Delete** a shift (`DeleteAttendance`) |
 
-Booking **writes** (`book.create` / `book.update`) let a partner create, reschedule, and cancel bookings on a consumer's behalf: register the consumer through `ConsumerService` first, then `CreateBooking` takes its `consumer_id`, validates the slot against the tenant's schedule (capacity, staff, business hours, and 30 minutes' notice), and returns the booking. A slot rejection carries a `google.rpc.ErrorInfo` whose `reason` is a `BookingConflictReason` name. Supply an `idempotency_key` to make retries safe, and echo a booking's `updated_at` as `expected_updated_at` on `UpdateBooking` for optimistic concurrency (a mismatch returns `ABORTED`). Consumer contact details are never echoed back in a `Booking` — PII stays server-side.
+Booking **writes** (`book.create` / `book.update`) let a partner create, reschedule, and cancel bookings on a consumer's behalf: register the consumer through `ConsumerService` first, then `CreateBooking` takes its `consumer_id`, validates the slot against the tenant's schedule (capacity, staff, business hours, and 30 minutes' notice), and returns the booking. A slot rejection carries a `google.rpc.ErrorInfo` whose `reason` is a `BookingConflictReason` name. Supply an `idempotency_key` on `CreateBooking` to make its retries safe for 24 hours; no other RPC takes one. Echo a booking's `updated_at` as `expected_updated_at` on `UpdateBooking` for optimistic concurrency (a mismatch returns `ABORTED`). Consumer contact details are never echoed back in a `Booking` — PII stays server-side.
 
 Consumer ids were reissued when consumers became each tenant's own records: a `Consumer.id` (or a `Booking.consumer_ids` entry) stored before that change may name no consumer or a different one. Look each consumer up again with `ListConsumers` (by `external_id`) or `CreateConsumer` (same contact, which returns the existing consumer) and store the new id.
 
@@ -74,6 +87,16 @@ The shop management RPCs (`ServiceService` writes, `TenantService` writes, `Staf
 | Too many requests | `RESOURCE_EXHAUSTED` |
 
 Give a consumer-facing system a key **without** `book.moderate` and without the shop management scopes (`service.create` / `service.update` / `tenant.update` / `role.read` / the `attendance.*` scopes): accepting, rejecting and recording no-shows are the shop's decisions, as is managing the menu, the staff shifts and the shop's settings. A key cannot tell one consumer from another, so the partner's own server must check that the signed-in consumer owns a booking before it reads, changes or cancels it.
+
+## Rate limits
+
+| Counted per | 1 hour | 24 hours |
+|-------------|--------|----------|
+| API key | 1,000 calls | 10,000 calls |
+| API key, calls that write | 200 calls | 2,000 calls |
+| IP address | 2,000 calls | 20,000 calls |
+
+A write counts in every row. The limits are checked in the order IP address, API key, writes, and a call refused by a later one has already counted in those before it. Each period starts at the first call it counts. A call over a limit returns `RESOURCE_EXHAUSTED` with a `retry-after` trailer, which is always `3600` seconds: it does not say when the limit that was passed frees up, so a call over a 24-hour limit can still be refused an hour later. These numbers may change.
 
 ## Layout
 
