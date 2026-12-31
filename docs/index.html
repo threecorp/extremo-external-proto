@@ -1124,7 +1124,8 @@ been hard-deleted (the event type still records what happened). </p></td>
 reissued when consumers became each tenant&#39;s own records: an id returned
 before that change may now name no consumer or a different one, so do not
 reuse it. Look the consumer up again (ListConsumers with external_id, or
-CreateConsumer with the same contact) and store the new id. </p></td>
+CreateConsumer with the same contact and name, which registers a new consumer
+when none matches) and store the new id. </p></td>
                 </tr>
               
                 <tr>
@@ -1145,7 +1146,8 @@ CreateConsumer with the same contact) and store the new id. </p></td>
                   <td>phone</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>Phone the tenant keeps, in E.164; else the one of the consumer&#39;s account, if any. </p></td>
+                  <td><p>Phone the tenant keeps, in E.164 (one that is not a valid number, as given);
+else the one of the consumer&#39;s account, if any. </p></td>
                 </tr>
               
                 <tr>
@@ -4388,14 +4390,21 @@ merged result may hold at most 50 keys. </p></td>
                 <td><a href="#extremo.api.external.consumers.v1.CreateConsumerRequest">CreateConsumerRequest</a></td>
                 <td><a href="#extremo.api.external.consumers.v1.CreateConsumerResponse">CreateConsumerResponse</a></td>
                 <td><p>CreateConsumer registers a tenant consumer; it creates no sign-in for them.
-One contact identifies the consumer and is the only one stored: with both, the
-email identifies them and the phone is not stored (keep it in metadata if you
-need it). Registering a contact that is already a consumer of this tenant
-returns that consumer; a consumer removed with DeleteConsumer is restored.
+One contact identifies the consumer: with both, the email does and the phone sent
+is not stored, because nothing shows that the two are one person&#39;s (keep it in
+metadata if you need it). With consumer.read, the answer shows the contacts they
+have now. Registering a contact that is already a consumer of this tenant returns
+that consumer under the name they have, even when you send another name; a name is
+stored only when they have none. A consumer removed with DeleteConsumer is
+restored when the name is the same, with the contacts they had. Under another name
+a new consumer is registered, because the contact may belong to someone else by
+now. The contact is then the new consumer&#39;s, so it no longer restores the removed
+one.
 Emails are matched and stored in lower case, phones in E.164; a phone that is
 not a valid number is matched and stored as given, without outer spaces.
-Rejected with AlreadyExists if external_id is used by another consumer. A
-registration that races another one for the same contact can fail with
+Rejected with AlreadyExists if external_id is used by another consumer. The
+external_id of a consumer removed with DeleteConsumer cannot be used for another
+one. A registration that races another one for the same contact can fail with
 AlreadyExists or Aborted; retry it.</p></td>
               </tr>
             
@@ -4428,7 +4437,7 @@ to book: the name they use elsewhere does not change.</p></td>
                 <td><a href="#extremo.api.external.consumers.v1.DeleteConsumerRequest">DeleteConsumerRequest</a></td>
                 <td><a href="#extremo.api.external.consumers.v1.DeleteConsumerResponse">DeleteConsumerResponse</a></td>
                 <td><p>DeleteConsumer removes the consumer from this tenant (soft; their bookings keep
-pointing at them). CreateConsumer with the same contact restores the consumer.
+pointing at them). CreateConsumer with the same contact and name restores them.
 A consumer who signs in to book cannot be removed here (FAILED_PRECONDITION).</p></td>
               </tr>
             

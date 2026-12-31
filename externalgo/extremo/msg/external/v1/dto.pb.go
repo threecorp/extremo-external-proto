@@ -1607,13 +1607,15 @@ type Consumer struct {
 	// reissued when consumers became each tenant's own records: an id returned
 	// before that change may now name no consumer or a different one, so do not
 	// reuse it. Look the consumer up again (ListConsumers with external_id, or
-	// CreateConsumer with the same contact) and store the new id.
+	// CreateConsumer with the same contact and name, which registers a new consumer
+	// when none matches) and store the new id.
 	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Display name.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Email the tenant keeps, in lower case; else the one of the consumer's account, if any.
 	Email string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
-	// Phone the tenant keeps, in E.164; else the one of the consumer's account, if any.
+	// Phone the tenant keeps, in E.164 (one that is not a valid number, as given);
+	// else the one of the consumer's account, if any.
 	Phone string `protobuf:"bytes,4,opt,name=phone,proto3" json:"phone,omitempty"`
 	// The partner's own id for this consumer, if one was set (any string, unique per
 	// tenant among consumers).
