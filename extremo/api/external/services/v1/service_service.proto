@@ -119,6 +119,22 @@ message GetServiceResponse {
   extremo.msg.external.v1.Service service = 1;
 }
 
+// ServiceAddons is the set of services offered as add-ons when booking a service.
+// It is a message so that a request can leave the set out (keep it) or send it
+// empty (clear it).
+message ServiceAddons {
+  // The add-ons (Service.id), of the same tenant. No two of the service and its
+  // add-ons may be above or below one another in the menu tree, and a service that
+  // is_addon_only has no add-ons.
+  repeated uint64 service_ids = 1 [(buf.validate.field).repeated = {
+    max_items: 50
+    unique: true
+    items: {
+      uint64: {gt: 0}
+    }
+  }];
+}
+
 // CreateServiceRequest adds a service to a tenant's catalog.
 message CreateServiceRequest {
   // Tenant to add the service to.
@@ -132,9 +148,10 @@ message CreateServiceRequest {
   }];
   // Description.
   string desc = 4 [(buf.validate.field).string.max_len = 512];
-  // The service's own duration in seconds (1..43200), children excluded.
+  // The service's own duration in seconds (1..43200), children excluded. 0 is
+  // accepted only with is_addon_only: an add-on that takes no extra time.
   int32 duration = 5 [(buf.validate.field).int32 = {
-    gt: 0
+    gte: 0
     lte: 43200
   }];
   // The service's own price in the tenant's minor currency unit, children
@@ -149,6 +166,11 @@ message CreateServiceRequest {
     gte: 0
     lte: 100
   }];
+  // Whether the service can be booked only as an add-on (see
+  // Service.is_addon_only).
+  bool is_addon_only = 8;
+  // The add-ons to offer with it. Unset offers none.
+  ServiceAddons addons = 9;
 }
 
 // CreateServiceResponse carries the created service.
@@ -173,9 +195,10 @@ message UpdateServiceRequest {
   }];
   // New description.
   optional string desc = 5 [(buf.validate.field).string.max_len = 512];
-  // New own duration in seconds.
+  // New own duration in seconds; 0 only for a service that is_addon_only (see
+  // CreateServiceRequest.duration).
   optional int32 duration = 6 [(buf.validate.field).int32 = {
-    gt: 0
+    gte: 0
     lte: 43200
   }];
   // New own price; 0 means no price (see CreateServiceRequest.price).
@@ -188,6 +211,11 @@ message UpdateServiceRequest {
     gte: 0
     lte: 100
   }];
+  // Whether it can be booked only as an add-on (see Service.is_addon_only).
+  optional bool is_addon_only = 9;
+  // The add-ons to offer with it, replacing the current set. Unset keeps the
+  // current set; an empty message clears it.
+  ServiceAddons addons = 10;
 }
 
 // UpdateServiceResponse carries the updated service.

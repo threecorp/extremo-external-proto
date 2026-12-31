@@ -323,7 +323,8 @@ type CreateBookingRequest struct {
 
 	// Tenant to book under (must match the API key's tenant).
 	TenantId uint64 `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	// Services to book (>= 1). Opaque service ids (see Service.id).
+	// Services to book (>= 1), add-ons included. Opaque service ids (see
+	// Service.id).
 	ServiceIds []uint64 `protobuf:"varint,2,rep,packed,name=service_ids,json=serviceIds,proto3" json:"service_ids,omitempty"`
 	// Requested start time (required).
 	StartAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=start_at,json=startAt,proto3" json:"start_at,omitempty"`

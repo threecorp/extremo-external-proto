@@ -70,6 +70,12 @@ message Service {
   // Images of the service, in display order (descending sort: a higher sort
   // comes first).
   repeated ServiceImage images = 12;
+  // The service cannot be booked on its own, only in the same booking as a
+  // service that lists it in addon_ids.
+  bool is_addon_only = 13;
+  // Services (Service.id) offered as add-ons when booking this one, in display
+  // order. To book one, send its id next to this service's id in service_ids.
+  repeated uint64 addon_ids = 14;
 }
 
 // ServiceImageType is where a service image is shown.
