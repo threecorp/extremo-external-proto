@@ -7,7 +7,8 @@ syntax = "proto3";
 // scope (stricter than the public-grade services/tenants/availability reads) and
 // return the public Booking DTO only — no consumer identity, staff, internal
 // foreign keys, or pricing. The writes require `book.create` (CreateBooking),
-// `book.update` (UpdateBooking / CancelBooking) or `book.moderate` (AcceptBooking /
+// `book.update` (UpdateBooking / CancelBooking / RecordBookingVisit /
+// UndoBookingVisit) or `book.moderate` (AcceptBooking /
 // RejectBooking / NoShowBooking); a created booking is validated by the same
 // availability rules as an in-store booking (schedule capacity, staff coverage,
 // business hours, 30 minutes' notice), returning InvalidArgument when the slot
@@ -70,7 +71,8 @@ service BookService {
   // as CreateBooking (INVALID_ARGUMENT + google.rpc.ErrorInfo); a new start needs
   // the same 30 minutes' notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
   // starts within 30 minutes keeps its time and services: changing them returns
-  // INVALID_ARGUMENT without ErrorInfo. A call that changes the booking itself
+  // INVALID_ARGUMENT without ErrorInfo. So does moving a booking with a recorded
+  // visit to a start more than 12 hours from now. A call that changes the booking itself
   // (not only external_id / metadata) without expected_updated_at returns ABORTED
   // when a change was committed after this call read the booking.
   rpc UpdateBooking(UpdateBookingRequest) returns (UpdateBookingResponse) {
@@ -81,6 +83,7 @@ service BookService {
   }
   // CancelBooking cancels a booking (DRAFT / RESERVED / ORDERED -> CANCELED).
   // Requires book.update. There is no hard-delete on the external surface.
+  // A booking with a recorded visit is refused (INVALID_ARGUMENT).
   rpc CancelBooking(CancelBookingRequest) returns (CancelBookingResponse) {
     option (google.api.http) = {
       post: "/api/external/v1/{tenant_id}/books/{id}:cancel"
@@ -104,10 +107,35 @@ service BookService {
     };
   }
   // NoShowBooking records that the consumer did not show up (RESERVED ->
-  // NO_SHOW), as the admin UI does. Requires book.moderate.
+  // NO_SHOW), as the admin UI does. A booking with a recorded visit is refused
+  // (INVALID_ARGUMENT). Requires book.moderate.
   rpc NoShowBooking(NoShowBookingRequest) returns (NoShowBookingResponse) {
     option (google.api.http) = {
       post: "/api/external/v1/{tenant_id}/books/{id}:noShow"
+      body: "*"
+    };
+  }
+  // RecordBookingVisit records a step of the consumer's visit at the time of the
+  // call, as the admin UI does: they arrived, the service started, or the visit
+  // ended. Steps go forward only and may be skipped; a later step records the
+  // arrival too when there is none. The booking must be RESERVED or ORDERED and
+  // start within 12 hours or have started, and the step must not be recorded yet;
+  // otherwise INVALID_ARGUMENT. When the visit is no longer the one in seen, it
+  // returns ABORTED and writes nothing: read the booking again. A retry of a call
+  // that succeeded gets ABORTED too. Neither the status nor updated_at changes.
+  // Requires book.update.
+  rpc RecordBookingVisit(RecordBookingVisitRequest) returns (RecordBookingVisitResponse) {
+    option (google.api.http) = {
+      post: "/api/external/v1/{tenant_id}/books/{id}:recordVisit"
+      body: "*"
+    };
+  }
+  // UndoBookingVisit takes back the furthest step of the visit that is recorded.
+  // INVALID_ARGUMENT when none is, and ABORTED when the visit is no longer the one
+  // in seen. Neither the status nor updated_at changes. Requires book.update.
+  rpc UndoBookingVisit(UndoBookingVisitRequest) returns (UndoBookingVisitResponse) {
+    option (google.api.http) = {
+      post: "/api/external/v1/{tenant_id}/books/{id}:undoVisit"
       body: "*"
     };
   }
@@ -328,5 +356,55 @@ message NoShowBookingRequest {
 // NoShowBookingResponse carries the updated booking.
 message NoShowBookingResponse {
   // The booking (status NO_SHOW).
+  extremo.msg.external.v1.Booking booking = 1;
+}
+
+// BookingSeenVisit is the visit of a booking as the caller read it. Leave a time
+// unset when the booking had none; all three unset means no visit was recorded.
+message BookingSeenVisit {
+  // The Booking.arrived_at the caller read.
+  google.protobuf.Timestamp arrived_at = 1;
+  // The Booking.service_started_at the caller read.
+  google.protobuf.Timestamp service_started_at = 2;
+  // The Booking.finished_at the caller read.
+  google.protobuf.Timestamp finished_at = 3;
+}
+
+// RecordBookingVisitRequest records one step of a consumer's visit.
+message RecordBookingVisitRequest {
+  // Tenant the booking belongs to.
+  uint64 tenant_id = 1 [(buf.validate.field).uint64.gt = 0];
+  // Booking the consumer came for.
+  uint64 id = 2 [(buf.validate.field).uint64.gt = 0];
+  // The step to record.
+  extremo.msg.external.v1.BookingVisitStep step = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // The visit the caller read (required; send an empty object when the booking had
+  // none), compared to the millisecond. updated_at cannot be used for this, because
+  // recording a visit does not change it.
+  BookingSeenVisit seen = 4 [(buf.validate.field).required = true];
+}
+
+// RecordBookingVisitResponse carries the booking with the step recorded.
+message RecordBookingVisitResponse {
+  // The booking.
+  extremo.msg.external.v1.Booking booking = 1;
+}
+
+// UndoBookingVisitRequest takes back the furthest recorded step of a visit.
+message UndoBookingVisitRequest {
+  // Tenant the booking belongs to.
+  uint64 tenant_id = 1 [(buf.validate.field).uint64.gt = 0];
+  // Booking whose visit to take back.
+  uint64 id = 2 [(buf.validate.field).uint64.gt = 0];
+  // The visit the caller read, as in RecordBookingVisitRequest.
+  BookingSeenVisit seen = 3 [(buf.validate.field).required = true];
+}
+
+// UndoBookingVisitResponse carries the booking without the step.
+message UndoBookingVisitResponse {
+  // The booking.
   extremo.msg.external.v1.Booking booking = 1;
 }

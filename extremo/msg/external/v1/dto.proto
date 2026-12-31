@@ -27,6 +27,18 @@ enum BookingStatus {
   BOOKING_STATUS_NO_SHOW = 5;
 }
 
+// BookingVisitStep is a step of a consumer's visit that the shop records.
+enum BookingVisitStep {
+  // Unspecified / unknown step.
+  BOOKING_VISIT_STEP_UNSPECIFIED = 0;
+  // The consumer came (Booking.arrived_at).
+  BOOKING_VISIT_STEP_ARRIVED = 1;
+  // The service started (Booking.service_started_at).
+  BOOKING_VISIT_STEP_IN_SERVICE = 2;
+  // The visit ended (Booking.finished_at).
+  BOOKING_VISIT_STEP_FINISHED = 3;
+}
+
 // SlotStatus is the availability state of a calendar slot.
 enum SlotStatus {
   // Unspecified / unknown status.
@@ -232,8 +244,9 @@ message TenantBookingSetting {
   string reservation_note = 6;
   // IANA time zone the hours are in. Always "Asia/Tokyo" today.
   string time_zone = 7;
-  // Minutes after a booking ends before a booking still RESERVED is marked
-  // NO_SHOW automatically (0..1440). 0 turns the automatic marking off.
+  // Minutes after a booking ends before a booking still RESERVED, with no arrival
+  // recorded, is marked NO_SHOW automatically (0..1440). 0, where a new shop
+  // starts, turns the automatic marking off.
   int32 no_show_threshold_minutes = 8;
   // When true, booking capacity follows staff shifts (see AttendanceService): a
   // time is bookable only while a staff member is on shift, and calendar_slot,
@@ -327,7 +340,8 @@ message Booking {
   // bookings that predate service linkage.
   repeated uint64 service_ids = 7;
   // Last modification time (UTC). Echo this back as UpdateBookingRequest
-  // .expected_updated_at for optimistic concurrency control.
+  // .expected_updated_at for optimistic concurrency control. Recording or undoing
+  // a visit does not change it.
   google.protobuf.Timestamp updated_at = 8;
   // Opaque ids of the consumers on the booking (see Consumer.id, including the
   // note on reissued ids). A booking made through CreateBooking has one; a booking
@@ -338,6 +352,14 @@ message Booking {
   string external_id = 10;
   // Partner key-value pairs set on this booking (Stripe-style metadata).
   map<string, string> metadata = 11;
+  // When the shop recorded that the consumer came (UTC); unset when no visit is
+  // recorded. This and the two times below are the shop's own record: the shop's
+  // booking page tells a consumer only that they came.
+  google.protobuf.Timestamp arrived_at = 13;
+  // When the shop recorded that the service started (UTC); unset when it did not.
+  google.protobuf.Timestamp service_started_at = 14;
+  // When the shop recorded that the visit ended (UTC); unset when it did not.
+  google.protobuf.Timestamp finished_at = 15;
 }
 
 // Consumer is one of a tenant's own consumer records as managed over the external
@@ -387,7 +409,8 @@ enum BookingEventType {
   BOOKING_EVENT_TYPE_UNSPECIFIED = 0;
   // A booking was created.
   BOOKING_EVENT_TYPE_CREATED = 1;
-  // A booking's attributes changed.
+  // A booking's attributes changed, or a step of the consumer's visit was recorded
+  // or taken back (Booking.updated_at stays the same then).
   BOOKING_EVENT_TYPE_UPDATED = 2;
   // A booking was confirmed (accepted by the tenant).
   BOOKING_EVENT_TYPE_CONFIRMED = 3;
@@ -414,7 +437,8 @@ message BookingEvent {
   uint64 booking_id = 3;
   // When the change occurred (UTC).
   google.protobuf.Timestamp occurred_at = 4;
-  // Snapshot of the booking after the change. Absent if the booking has since
+  // The booking as it is when the feed is read, which may include later changes,
+  // so an event does not tell which step of a visit it was. Absent if the booking has since
   // been hard-deleted (the event type still records what happened).
   Booking booking = 5;
 }
