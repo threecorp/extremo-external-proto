@@ -65,7 +65,8 @@ type ConsumerServiceClient interface {
 	// returns that consumer under the name they have, even when you send another name.
 	// A consumer removed with DeleteConsumer is restored when the name is the same.
 	// Under another name a new consumer is registered, because the contact may belong
-	// to someone else by now.
+	// to someone else by now. The contact is then the new consumer's, so it no longer
+	// restores the removed one.
 	// Emails are matched and stored in lower case, phones in E.164; a phone that is
 	// not a valid number is matched and stored as given, without outer spaces.
 	// Rejected with AlreadyExists if external_id is used by another consumer. The
@@ -177,7 +178,8 @@ type ConsumerServiceServer interface {
 	// returns that consumer under the name they have, even when you send another name.
 	// A consumer removed with DeleteConsumer is restored when the name is the same.
 	// Under another name a new consumer is registered, because the contact may belong
-	// to someone else by now.
+	// to someone else by now. The contact is then the new consumer's, so it no longer
+	// restores the removed one.
 	// Emails are matched and stored in lower case, phones in E.164; a phone that is
 	// not a valid number is matched and stored as given, without outer spaces.
 	// Rejected with AlreadyExists if external_id is used by another consumer. The
