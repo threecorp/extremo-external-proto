@@ -9,8 +9,9 @@
 // `external/` surface is authenticated via a per-tenant API key and scoped.
 // Bookings are consumer-PII-adjacent, so the reads require the `book.read`
 // scope (stricter than the public-grade services/tenants/availability reads) and
-// return the public Booking DTO only — no consumer identity, staff, internal
-// foreign keys, or pricing. The writes require `book.create` (CreateBooking),
+// return the public Booking DTO only — no consumer identity, staff names, internal
+// foreign keys, or pricing. The ids of the staff on a booking are returned only to
+// a key that also has `role.read`. The writes require `book.create` (CreateBooking),
 // `book.update` (UpdateBooking / CancelBooking) or `book.moderate` (AcceptBooking /
 // RejectBooking / NoShowBooking); a created booking is validated by the same
 // availability rules as an in-store booking (schedule capacity, staff coverage,
@@ -68,7 +69,13 @@ type BookServiceClient interface {
 	// A slot the schedule cannot take returns INVALID_ARGUMENT with a
 	// google.rpc.ErrorInfo detail (domain "extremo.api.external") whose reason is a
 	// BookingConflictReason name: outside business hours, starting within 30
-	// minutes, or no free staff / seat. When two bookings race for the same free
+	// minutes, or no free staff / seat. With staff_id the booking names one staff
+	// member, checked as the admin UI checks it: one who is not on shift, is away or
+	// does not provide every service is
+	// BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING, and one who has another booking
+	// then is BOOKING_CONFLICT_REASON_STAFF_BOOKED (also time off, when the shop does
+	// not follow shifts). When capacity follows shifts and no staff member at all is
+	// working then, the reason is BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY. When two bookings race for the same free
 	// time, one may return ABORTED; retry it with the same idempotency_key.
 	// Requires book.create. Supply idempotency_key to make retries safe. For 24
 	// hours after the booking is created, resending the same request with the same
@@ -78,14 +85,14 @@ type BookServiceClient interface {
 	// the same key returns ALREADY_EXISTS. After them the key is no longer used to
 	// detect a retry, and the request is handled as a new booking request.
 	CreateBooking(ctx context.Context, in *CreateBookingRequest, opts ...grpc.CallOption) (*CreateBookingResponse, error)
-	// UpdateBooking changes a booking's time / services / name / desc, and its
-	// external_id / metadata. Requires book.update. Pass expected_updated_at (from
+	// UpdateBooking changes a booking's time / services / staff / name / desc, and
+	// its external_id / metadata. Requires book.update. Pass expected_updated_at (from
 	// Booking.updated_at) for optimistic concurrency; a mismatch returns ABORTED.
 	// Changing only external_id / metadata leaves the booking itself untouched.
-	// A new time or service set the schedule cannot take is rejected the same way
+	// A new time, service set or staff member the schedule cannot take is rejected the same way
 	// as CreateBooking (INVALID_ARGUMENT + google.rpc.ErrorInfo); a new start needs
 	// the same 30 minutes' notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
-	// starts within 30 minutes keeps its time and services: changing them returns
+	// starts within 30 minutes keeps its time, services and staff: changing them returns
 	// INVALID_ARGUMENT without ErrorInfo. A call that changes the booking itself
 	// (not only external_id / metadata) without expected_updated_at returns ABORTED
 	// when a change was committed after this call read the booking.
@@ -218,7 +225,13 @@ type BookServiceServer interface {
 	// A slot the schedule cannot take returns INVALID_ARGUMENT with a
 	// google.rpc.ErrorInfo detail (domain "extremo.api.external") whose reason is a
 	// BookingConflictReason name: outside business hours, starting within 30
-	// minutes, or no free staff / seat. When two bookings race for the same free
+	// minutes, or no free staff / seat. With staff_id the booking names one staff
+	// member, checked as the admin UI checks it: one who is not on shift, is away or
+	// does not provide every service is
+	// BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING, and one who has another booking
+	// then is BOOKING_CONFLICT_REASON_STAFF_BOOKED (also time off, when the shop does
+	// not follow shifts). When capacity follows shifts and no staff member at all is
+	// working then, the reason is BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY. When two bookings race for the same free
 	// time, one may return ABORTED; retry it with the same idempotency_key.
 	// Requires book.create. Supply idempotency_key to make retries safe. For 24
 	// hours after the booking is created, resending the same request with the same
@@ -228,14 +241,14 @@ type BookServiceServer interface {
 	// the same key returns ALREADY_EXISTS. After them the key is no longer used to
 	// detect a retry, and the request is handled as a new booking request.
 	CreateBooking(context.Context, *CreateBookingRequest) (*CreateBookingResponse, error)
-	// UpdateBooking changes a booking's time / services / name / desc, and its
-	// external_id / metadata. Requires book.update. Pass expected_updated_at (from
+	// UpdateBooking changes a booking's time / services / staff / name / desc, and
+	// its external_id / metadata. Requires book.update. Pass expected_updated_at (from
 	// Booking.updated_at) for optimistic concurrency; a mismatch returns ABORTED.
 	// Changing only external_id / metadata leaves the booking itself untouched.
-	// A new time or service set the schedule cannot take is rejected the same way
+	// A new time, service set or staff member the schedule cannot take is rejected the same way
 	// as CreateBooking (INVALID_ARGUMENT + google.rpc.ErrorInfo); a new start needs
 	// the same 30 minutes' notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
-	// starts within 30 minutes keeps its time and services: changing them returns
+	// starts within 30 minutes keeps its time, services and staff: changing them returns
 	// INVALID_ARGUMENT without ErrorInfo. A call that changes the booking itself
 	// (not only external_id / metadata) without expected_updated_at returns ABORTED
 	// when a change was committed after this call read the booking.

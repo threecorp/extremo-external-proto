@@ -5,8 +5,9 @@ syntax = "proto3";
 // `external/` surface is authenticated via a per-tenant API key and scoped.
 // Bookings are consumer-PII-adjacent, so the reads require the `book.read`
 // scope (stricter than the public-grade services/tenants/availability reads) and
-// return the public Booking DTO only — no consumer identity, staff, internal
-// foreign keys, or pricing. The writes require `book.create` (CreateBooking),
+// return the public Booking DTO only — no consumer identity, staff names, internal
+// foreign keys, or pricing. The ids of the staff on a booking are returned only to
+// a key that also has `role.read`. The writes require `book.create` (CreateBooking),
 // `book.update` (UpdateBooking / CancelBooking) or `book.moderate` (AcceptBooking /
 // RejectBooking / NoShowBooking); a created booking is validated by the same
 // availability rules as an in-store booking (schedule capacity, staff coverage,
@@ -47,7 +48,13 @@ service BookService {
   // A slot the schedule cannot take returns INVALID_ARGUMENT with a
   // google.rpc.ErrorInfo detail (domain "extremo.api.external") whose reason is a
   // BookingConflictReason name: outside business hours, starting within 30
-  // minutes, or no free staff / seat. When two bookings race for the same free
+  // minutes, or no free staff / seat. With staff_id the booking names one staff
+  // member, checked as the admin UI checks it: one who is not on shift, is away or
+  // does not provide every service is
+  // BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING, and one who has another booking
+  // then is BOOKING_CONFLICT_REASON_STAFF_BOOKED (also time off, when the shop does
+  // not follow shifts). When capacity follows shifts and no staff member at all is
+  // working then, the reason is BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY. When two bookings race for the same free
   // time, one may return ABORTED; retry it with the same idempotency_key.
   // Requires book.create. Supply idempotency_key to make retries safe. For 24
   // hours after the booking is created, resending the same request with the same
@@ -62,14 +69,14 @@ service BookService {
       body: "*"
     };
   }
-  // UpdateBooking changes a booking's time / services / name / desc, and its
-  // external_id / metadata. Requires book.update. Pass expected_updated_at (from
+  // UpdateBooking changes a booking's time / services / staff / name / desc, and
+  // its external_id / metadata. Requires book.update. Pass expected_updated_at (from
   // Booking.updated_at) for optimistic concurrency; a mismatch returns ABORTED.
   // Changing only external_id / metadata leaves the booking itself untouched.
-  // A new time or service set the schedule cannot take is rejected the same way
+  // A new time, service set or staff member the schedule cannot take is rejected the same way
   // as CreateBooking (INVALID_ARGUMENT + google.rpc.ErrorInfo); a new start needs
   // the same 30 minutes' notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
-  // starts within 30 minutes keeps its time and services: changing them returns
+  // starts within 30 minutes keeps its time, services and staff: changing them returns
   // INVALID_ARGUMENT without ErrorInfo. A call that changes the booking itself
   // (not only external_id / metadata) without expected_updated_at returns ABORTED
   // when a change was committed after this call read the booking.
@@ -136,6 +143,11 @@ message ListBookingsRequest {
   string external_id = 7 [(buf.validate.field).string.max_len = 255];
   // When set, return only bookings that include this consumer (see Consumer.id).
   uint64 consumer_id = 8;
+  // When set, return only bookings with this staff member (see Staff.id),
+  // including one who has since stopped working at the shop. Also requires
+  // role.read (PERMISSION_DENIED without it). An id that is on no booking of this
+  // tenant returns an empty page.
+  uint64 staff_id = 9;
 }
 
 // ListBookingsResponse is a page of public bookings.
@@ -208,6 +220,12 @@ message CreateBookingRequest {
     }
   }];
 
+  // Optional staff member to book (Staff.id from StaffService.ListStaff). Unset or
+  // 0 names nobody. The booking is refused when this staff member cannot take it
+  // (see CreateBooking). A staff member ListStaff does not return (unknown, no
+  // longer active, or another shop's) is NOT_FOUND.
+  uint64 staff_id = 11;
+
   // 4 held `Consumer consumer`, an inline contact the API resolved-or-created a
   // consumer from. Removed in favour of consumer_id: a booking write no longer
   // provisions a consumer as a side effect.
@@ -261,6 +279,12 @@ message UpdateBookingRequest {
       string: {max_len: 500}
     }
   }];
+  // New staff member (Staff.id from StaffService.ListStaff), who replaces everyone
+  // assigned now. Unset keeps the staff; 0 removes them, so the booking names
+  // nobody. When set, the booking is checked again as for a change of staff, also
+  // when this staff member is already on it. In JSON, send "0", not null, to remove them. A staff member ListStaff
+  // does not return (unknown, no longer active, or another shop's) is NOT_FOUND.
+  optional uint64 staff_id = 10;
 }
 
 // UpdateBookingResponse carries the updated booking.

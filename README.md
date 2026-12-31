@@ -51,7 +51,7 @@ Each API key is granted a subset of these scopes; every RPC checks the scope it 
 | `service.create` | **Create** a service (`CreateService`) |
 | `service.update` | **Change** services and their images (`UpdateService` / `ReorderServices` / the service image RPCs) |
 | `tenant.update` | **Change** the shop's settings, profile, address, theme and images |
-| `role.read` | List the staff members who can take shifts (`ListStaff`) |
+| `role.read` | List the staff members who can take shifts and bookings (`ListStaff`), and see who is on a booking (`Booking.staff_ids`, the `staff_id` filter of `ListBookings`) |
 | `attendance.read` | Read staff shifts and their breaks (`ListAttendances`) |
 | `attendance.create` | **Create** a shift (`CreateAttendance`) |
 | `attendance.update` | **Change** a shift's time, title and breaks |
@@ -60,7 +60,20 @@ Each API key is granted a subset of these scopes; every RPC checks the scope it 
 
 Booking **writes** (`book.create` / `book.update`) let a partner create, reschedule, and cancel bookings on a consumer's behalf: register the consumer through `ConsumerService` first, then `CreateBooking` takes its `consumer_id`, validates the slot against the tenant's schedule (capacity, staff, business hours, and 30 minutes' notice), and returns the booking. A slot rejection carries a `google.rpc.ErrorInfo` whose `reason` is a `BookingConflictReason` name. Supply an `idempotency_key` to make retries safe, and echo a booking's `updated_at` as `expected_updated_at` on `UpdateBooking` for optimistic concurrency (a mismatch returns `ABORTED`). Consumer contact details are never echoed back in a `Booking` — PII stays server-side.
 
-Consumer ids were reissued when consumers became each tenant's own records: a `Consumer.id` (or a `Booking.consumer_ids` entry) stored before that change may name no consumer or a different one. Look each consumer up again with `ListConsumers` (by `external_id`) or `CreateConsumer` (same contact, which returns the existing consumer) and store the new id.
+To let a consumer choose a staff member, list the staff with `ListStaff`, pass the chosen `Staff.id` as `staff_id` to `ListSlots`, and send the same `staff_id` to `CreateBooking`. `UpdateBooking` keeps the staff when `staff_id` is left unset, replaces them when it is set, and removes them when it is `0`. These answers are specific to `staff_id`:
+
+| Situation | `CreateBooking` / `UpdateBooking` | `ListSlots` |
+|-----------|------|------|
+| `ListStaff` does not return the staff member: unknown, no longer active, or another shop's | `NOT_FOUND` | `NOT_FOUND` |
+| The staff member does not provide every service of the booking | `INVALID_ARGUMENT`, `BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING` | `FULL` |
+| The staff member is not on shift or is away (only when capacity follows shifts) | `INVALID_ARGUMENT`, `BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING` | `FULL` |
+| The staff member has another booking then, or has time off when the shop does not follow shifts | `INVALID_ARGUMENT`, `BOOKING_CONFLICT_REASON_STAFF_BOOKED` | `FULL` |
+
+When several of these apply, the answer names one of them. A time outside business hours is `BOOKING_CONFLICT_REASON_OUTSIDE_BUSINESS_HOURS` whoever is named, and when capacity follows shifts and no staff member at all is working then, the reason is `BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY`.
+
+`UpdateBooking` checks the staff member whenever `staff_id` is set, also when they are already on the booking; leave it unset to change only the name or the description.
+
+Consumer ids were reissued when consumers became each tenant's own records: a `Consumer.id` (or a `Booking.consumer_ids` entry) stored before that change may name no consumer or a different one. Look each consumer up again with `ListConsumers` (by `external_id`) or `CreateConsumer` (same contact and name, which returns the existing consumer, or registers a new one when none matches) and store the new id.
 
 The shop management RPCs (`ServiceService` writes, `TenantService` writes, `StaffService`, `AttendanceService`) do what the admin UI does. An update changes only the fields set in the request: a field left unset keeps its value, and a field set to `false`, `0` or `""` takes that value. The shop management RPCs return these codes:
 
@@ -73,7 +86,7 @@ The shop management RPCs (`ServiceService` writes, `TenantService` writes, `Staf
 | A missing or invalid API key | `UNAUTHENTICATED` |
 | Too many requests | `RESOURCE_EXHAUSTED` |
 
-Give a consumer-facing system a key **without** `book.moderate` and without the shop management scopes (`service.create` / `service.update` / `tenant.update` / `role.read` / the `attendance.*` scopes): accepting, rejecting and recording no-shows are the shop's decisions, as is managing the menu, the staff shifts and the shop's settings. A key cannot tell one consumer from another, so the partner's own server must check that the signed-in consumer owns a booking before it reads, changes or cancels it.
+Give a consumer-facing system a key **without** `book.moderate` and without the shop management scopes (`service.create` / `service.update` / `tenant.update` / `role.read` / the `attendance.*` scopes): accepting, rejecting and recording no-shows are the shop's decisions, as is managing the menu, the staff shifts and the shop's settings. Add `role.read` only when consumers choose a staff member. A key cannot tell one consumer from another, so the partner's own server must check that the signed-in consumer owns a booking before it reads, changes or cancels it.
 
 ## Layout
 

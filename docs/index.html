@@ -1012,6 +1012,18 @@ tenant among bookings). </p></td>
                   <td><p>Partner key-value pairs set on this booking (Stripe-style metadata). </p></td>
                 </tr>
               
+                <tr>
+                  <td>staff_ids</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td>repeated</td>
+                  <td><p>Opaque ids of the staff on the booking (see Staff.id), in ascending order. Only
+a key that has role.read receives them; for any other key this is always empty.
+Empty with role.read means the booking names nobody of this shop. There may be
+several: CreateBooking and UpdateBooking name one at most, the shop may assign
+more. A staff member who has since stopped working at the shop stays listed. In
+a BookingEvent, these are the staff at the time of the read, not of the event. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
@@ -1124,7 +1136,8 @@ been hard-deleted (the event type still records what happened). </p></td>
 reissued when consumers became each tenant&#39;s own records: an id returned
 before that change may now name no consumer or a different one, so do not
 reuse it. Look the consumer up again (ListConsumers with external_id, or
-CreateConsumer with the same contact) and store the new id. </p></td>
+CreateConsumer with the same contact and name, which registers a new consumer
+when none matches) and store the new id. </p></td>
                 </tr>
               
                 <tr>
@@ -1145,7 +1158,8 @@ CreateConsumer with the same contact) and store the new id. </p></td>
                   <td>phone</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>Phone the tenant keeps, in E.164; else the one of the consumer&#39;s account, if any. </p></td>
+                  <td><p>Phone the tenant keeps, in E.164 (one that is not a valid number, as given);
+else the one of the consumer&#39;s account, if any. </p></td>
                 </tr>
               
                 <tr>
@@ -1743,13 +1757,15 @@ the theme of its website, which this API does not expose. </p></td>
               <tr>
                 <td>BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING</td>
                 <td>2</td>
-                <td><p>The requested staff member is not on shift for the requested time.</p></td>
+                <td><p>The staff member of the booking cannot take it: not on shift for the requested
+time, away then, or does not provide every service.</p></td>
               </tr>
             
               <tr>
                 <td>BOOKING_CONFLICT_REASON_STAFF_BOOKED</td>
                 <td>3</td>
-                <td><p>The requested staff member already serves another booking at that time.</p></td>
+                <td><p>The staff member of the booking already serves another booking at that time or,
+when the shop does not follow shifts, has time off then.</p></td>
               </tr>
             
               <tr>
@@ -2836,7 +2852,23 @@ that cannot book (pending or deactivated) is INVALID_ARGUMENT. </p></td>
                   <td></td>
                   <td><p>Optional booking being rescheduled (Booking.id). When set, that booking is
 not counted, as UpdateBooking does not count it against itself, and the slots
-are checked for the staff and consumers it keeps, as UpdateBooking checks them. </p></td>
+are checked for the staff and consumers it keeps, as UpdateBooking checks them.
+staff_id, when set, replaces the staff it keeps. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>staff_id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td>optional</td>
+                  <td><p>Optional staff member the booking is for (Staff.id from
+StaffService.ListStaff): the staff_id CreateBooking or UpdateBooking will
+receive. When set, a slot this staff member cannot take is FULL: they do not
+provide every service, have another booking or time off then or, when capacity
+follows shifts (TenantBookingSetting.calendar_sync_attendance), are not on
+shift. Left unset, the slots are for a booking that names no staff member or,
+with exclude_booking_id, for the staff the booking has now. 0 is always for a
+booking that names no staff member. A staff member ListStaff does not return
+(unknown, no longer active, or another shop&#39;s) is NOT_FOUND. </p></td>
                 </tr>
               
             </tbody>
@@ -3275,6 +3307,16 @@ booking as it is now, instead of creating a duplicate (see CreateBooking). </p><
 square brackets; value up to 500 chars). </p></td>
                 </tr>
               
+                <tr>
+                  <td>staff_id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td></td>
+                  <td><p>Optional staff member to book (Staff.id from StaffService.ListStaff). Unset or
+0 names nobody. The booking is refused when this staff member cannot take it
+(see CreateBooking). A staff member ListStaff does not return (unknown, no
+longer active, or another shop&#39;s) is NOT_FOUND. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
@@ -3457,6 +3499,16 @@ tagged with an external_id / metadata through it; other bookings are excluded. <
                   <td><a href="#uint64">uint64</a></td>
                   <td></td>
                   <td><p>When set, return only bookings that include this consumer (see Consumer.id). </p></td>
+                </tr>
+              
+                <tr>
+                  <td>staff_id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td></td>
+                  <td><p>When set, return only bookings with this staff member (see Staff.id),
+including one who has since stopped working at the shop. Also requires
+role.read (PERMISSION_DENIED without it). An id that is on no booking of this
+tenant returns an empty page. </p></td>
                 </tr>
               
             </tbody>
@@ -3697,6 +3749,17 @@ Up to 100 entries per request, so removals and additions fit in one call; the
 merged result may hold at most 50 keys. </p></td>
                 </tr>
               
+                <tr>
+                  <td>staff_id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td>optional</td>
+                  <td><p>New staff member (Staff.id from StaffService.ListStaff), who replaces everyone
+assigned now. Unset keeps the staff; 0 removes them, so the booking names
+nobody. When set, the booking is checked again as for a change of staff, also
+when this staff member is already on it. In JSON, send &#34;0&#34;, not null, to remove them. A staff member ListStaff
+does not return (unknown, no longer active, or another shop&#39;s) is NOT_FOUND. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
@@ -3804,7 +3867,13 @@ new booking (DRAFT, or RESERVED when the tenant auto-accepts).
 A slot the schedule cannot take returns INVALID_ARGUMENT with a
 google.rpc.ErrorInfo detail (domain &#34;extremo.api.external&#34;) whose reason is a
 BookingConflictReason name: outside business hours, starting within 30
-minutes, or no free staff / seat. When two bookings race for the same free
+minutes, or no free staff / seat. With staff_id the booking names one staff
+member, checked as the admin UI checks it: one who is not on shift, is away or
+does not provide every service is
+BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING, and one who has another booking
+then is BOOKING_CONFLICT_REASON_STAFF_BOOKED (also time off, when the shop does
+not follow shifts). When capacity follows shifts and no staff member at all is
+working then, the reason is BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY. When two bookings race for the same free
 time, one may return ABORTED; retry it with the same idempotency_key.
 Requires book.create. Supply idempotency_key to make retries safe. For 24
 hours after the booking is created, resending the same request with the same
@@ -3819,14 +3888,14 @@ detect a retry, and the request is handled as a new booking request.</p></td>
                 <td>UpdateBooking</td>
                 <td><a href="#extremo.api.external.books.v1.UpdateBookingRequest">UpdateBookingRequest</a></td>
                 <td><a href="#extremo.api.external.books.v1.UpdateBookingResponse">UpdateBookingResponse</a></td>
-                <td><p>UpdateBooking changes a booking&#39;s time / services / name / desc, and its
-external_id / metadata. Requires book.update. Pass expected_updated_at (from
+                <td><p>UpdateBooking changes a booking&#39;s time / services / staff / name / desc, and
+its external_id / metadata. Requires book.update. Pass expected_updated_at (from
 Booking.updated_at) for optimistic concurrency; a mismatch returns ABORTED.
 Changing only external_id / metadata leaves the booking itself untouched.
-A new time or service set the schedule cannot take is rejected the same way
+A new time, service set or staff member the schedule cannot take is rejected the same way
 as CreateBooking (INVALID_ARGUMENT &#43; google.rpc.ErrorInfo); a new start needs
 the same 30 minutes&#39; notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
-starts within 30 minutes keeps its time and services: changing them returns
+starts within 30 minutes keeps its time, services and staff: changing them returns
 INVALID_ARGUMENT without ErrorInfo. A call that changes the booking itself
 (not only external_id / metadata) without expected_updated_at returns ABORTED
 when a change was committed after this call read the booking.</p></td>
@@ -4388,14 +4457,21 @@ merged result may hold at most 50 keys. </p></td>
                 <td><a href="#extremo.api.external.consumers.v1.CreateConsumerRequest">CreateConsumerRequest</a></td>
                 <td><a href="#extremo.api.external.consumers.v1.CreateConsumerResponse">CreateConsumerResponse</a></td>
                 <td><p>CreateConsumer registers a tenant consumer; it creates no sign-in for them.
-One contact identifies the consumer and is the only one stored: with both, the
-email identifies them and the phone is not stored (keep it in metadata if you
-need it). Registering a contact that is already a consumer of this tenant
-returns that consumer; a consumer removed with DeleteConsumer is restored.
+One contact identifies the consumer: with both, the email does and the phone sent
+is not stored, because nothing shows that the two are one person&#39;s (keep it in
+metadata if you need it). With consumer.read, the answer shows the contacts they
+have now. Registering a contact that is already a consumer of this tenant returns
+that consumer under the name they have, even when you send another name; a name is
+stored only when they have none. A consumer removed with DeleteConsumer is
+restored when the name is the same, with the contacts they had. Under another name
+a new consumer is registered, because the contact may belong to someone else by
+now. The contact is then the new consumer&#39;s, so it no longer restores the removed
+one.
 Emails are matched and stored in lower case, phones in E.164; a phone that is
 not a valid number is matched and stored as given, without outer spaces.
-Rejected with AlreadyExists if external_id is used by another consumer. A
-registration that races another one for the same contact can fail with
+Rejected with AlreadyExists if external_id is used by another consumer. The
+external_id of a consumer removed with DeleteConsumer cannot be used for another
+one. A registration that races another one for the same contact can fail with
 AlreadyExists or Aborted; retry it.</p></td>
               </tr>
             
@@ -4428,7 +4504,7 @@ to book: the name they use elsewhere does not change.</p></td>
                 <td><a href="#extremo.api.external.consumers.v1.DeleteConsumerRequest">DeleteConsumerRequest</a></td>
                 <td><a href="#extremo.api.external.consumers.v1.DeleteConsumerResponse">DeleteConsumerResponse</a></td>
                 <td><p>DeleteConsumer removes the consumer from this tenant (soft; their bookings keep
-pointing at them). CreateConsumer with the same contact restores the consumer.
+pointing at them). CreateConsumer with the same contact and name restores them.
 A consumer who signs in to book cannot be removed here (FAILED_PRECONDITION).</p></td>
               </tr>
             

@@ -253,9 +253,11 @@ enum BookingConflictReason {
   BOOKING_CONFLICT_REASON_UNSPECIFIED = 0;
   // No staff member is on shift for the requested time.
   BOOKING_CONFLICT_REASON_NO_STAFF_ON_DUTY = 1;
-  // The requested staff member is not on shift for the requested time.
+  // The staff member of the booking cannot take it: not on shift for the requested
+  // time, away then, or does not provide every service.
   BOOKING_CONFLICT_REASON_STAFF_NOT_ATTENDING = 2;
-  // The requested staff member already serves another booking at that time.
+  // The staff member of the booking already serves another booking at that time or,
+  // when the shop does not follow shifts, has time off then.
   BOOKING_CONFLICT_REASON_STAFF_BOOKED = 3;
   // Every seat or staff member is taken for the requested time.
   BOOKING_CONFLICT_REASON_CAPACITY_FULL = 4;
@@ -338,6 +340,13 @@ message Booking {
   string external_id = 10;
   // Partner key-value pairs set on this booking (Stripe-style metadata).
   map<string, string> metadata = 11;
+  // Opaque ids of the staff on the booking (see Staff.id), in ascending order. Only
+  // a key that has role.read receives them; for any other key this is always empty.
+  // Empty with role.read means the booking names nobody of this shop. There may be
+  // several: CreateBooking and UpdateBooking name one at most, the shop may assign
+  // more. A staff member who has since stopped working at the shop stays listed. In
+  // a BookingEvent, these are the staff at the time of the read, not of the event.
+  repeated uint64 staff_ids = 12;
 }
 
 // Consumer is one of a tenant's own consumer records as managed over the external
@@ -350,13 +359,15 @@ message Consumer {
   // reissued when consumers became each tenant's own records: an id returned
   // before that change may now name no consumer or a different one, so do not
   // reuse it. Look the consumer up again (ListConsumers with external_id, or
-  // CreateConsumer with the same contact) and store the new id.
+  // CreateConsumer with the same contact and name, which registers a new consumer
+  // when none matches) and store the new id.
   uint64 id = 1;
   // Display name.
   string name = 2;
   // Email the tenant keeps, in lower case; else the one of the consumer's account, if any.
   string email = 3;
-  // Phone the tenant keeps, in E.164; else the one of the consumer's account, if any.
+  // Phone the tenant keeps, in E.164 (one that is not a valid number, as given);
+  // else the one of the consumer's account, if any.
   string phone = 4;
   // The partner's own id for this consumer, if one was set (any string, unique per
   // tenant among consumers).
