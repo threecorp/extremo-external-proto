@@ -80,7 +80,11 @@ service BookService {
     };
   }
   // CancelBooking cancels a booking (DRAFT / RESERVED / ORDERED -> CANCELED).
-  // Requires book.update. There is no hard-delete on the external surface.
+  // Requires book.update. There is no hard-delete on the external surface. Pass
+  // expected_updated_at (from Booking.updated_at) to act only on the booking you
+  // read: one changed since then returns ABORTED and stays as it is. Without it,
+  // the booking is canceled whatever changed. A booking whose status does not
+  // allow the call is INVALID_ARGUMENT, whatever the version.
   rpc CancelBooking(CancelBookingRequest) returns (CancelBookingResponse) {
     option (google.api.http) = {
       post: "/api/external/v1/{tenant_id}/books/{id}:cancel"
@@ -88,7 +92,7 @@ service BookService {
     };
   }
   // AcceptBooking confirms a DRAFT booking (DRAFT -> RESERVED), as the admin UI
-  // does. Requires book.moderate.
+  // does. Requires book.moderate. expected_updated_at works as in CancelBooking.
   rpc AcceptBooking(AcceptBookingRequest) returns (AcceptBookingResponse) {
     option (google.api.http) = {
       post: "/api/external/v1/{tenant_id}/books/{id}:accept"
@@ -97,6 +101,7 @@ service BookService {
   }
   // RejectBooking declines a DRAFT booking (DRAFT -> CANCELED) of a tenant that
   // does not auto-accept, as the admin UI does. Requires book.moderate.
+  // expected_updated_at works as in CancelBooking.
   rpc RejectBooking(RejectBookingRequest) returns (RejectBookingResponse) {
     option (google.api.http) = {
       post: "/api/external/v1/{tenant_id}/books/{id}:reject"
@@ -104,7 +109,8 @@ service BookService {
     };
   }
   // NoShowBooking records that the consumer did not show up (RESERVED ->
-  // NO_SHOW), as the admin UI does. Requires book.moderate.
+  // NO_SHOW), as the admin UI does. Requires book.moderate. expected_updated_at
+  // works as in CancelBooking.
   rpc NoShowBooking(NoShowBookingRequest) returns (NoShowBookingResponse) {
     option (google.api.http) = {
       post: "/api/external/v1/{tenant_id}/books/{id}:noShow"
@@ -277,6 +283,9 @@ message CancelBookingRequest {
   uint64 id = 2 [(buf.validate.field).uint64.gt = 0];
   // Optional free-text cancellation reason (<= 512).
   string reason = 3 [(buf.validate.field).string.max_len = 512];
+  // Optimistic-lock guard. When set, the cancel is rejected with ABORTED if the
+  // booking's current updated_at differs (echo Booking.updated_at here).
+  google.protobuf.Timestamp expected_updated_at = 4;
 }
 
 // CancelBookingResponse carries the canceled booking.
@@ -291,6 +300,9 @@ message AcceptBookingRequest {
   uint64 tenant_id = 1 [(buf.validate.field).uint64.gt = 0];
   // Booking to accept.
   uint64 id = 2 [(buf.validate.field).uint64.gt = 0];
+  // Optimistic-lock guard. When set, the accept is rejected with ABORTED if the
+  // booking's current updated_at differs (echo Booking.updated_at here).
+  google.protobuf.Timestamp expected_updated_at = 3;
 }
 
 // AcceptBookingResponse carries the accepted booking.
@@ -307,6 +319,9 @@ message RejectBookingRequest {
   uint64 id = 2 [(buf.validate.field).uint64.gt = 0];
   // Optional free-text rejection reason (<= 512).
   string reason = 3 [(buf.validate.field).string.max_len = 512];
+  // Optimistic-lock guard. When set, the reject is rejected with ABORTED if the
+  // booking's current updated_at differs (echo Booking.updated_at here).
+  google.protobuf.Timestamp expected_updated_at = 4;
 }
 
 // RejectBookingResponse carries the rejected booking.
@@ -323,6 +338,9 @@ message NoShowBookingRequest {
   uint64 id = 2 [(buf.validate.field).uint64.gt = 0];
   // Optional free-text reason (<= 512).
   string reason = 3 [(buf.validate.field).string.max_len = 512];
+  // Optimistic-lock guard. When set, the no-show is rejected with ABORTED if the
+  // booking's current updated_at differs (echo Booking.updated_at here).
+  google.protobuf.Timestamp expected_updated_at = 4;
 }
 
 // NoShowBookingResponse carries the updated booking.

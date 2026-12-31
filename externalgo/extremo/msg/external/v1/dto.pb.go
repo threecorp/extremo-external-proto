@@ -1472,8 +1472,9 @@ type Booking struct {
 	// Opaque ids of the services booked (see Service.id). May be empty for
 	// bookings that predate service linkage.
 	ServiceIds []uint64 `protobuf:"varint,7,rep,packed,name=service_ids,json=serviceIds,proto3" json:"service_ids,omitempty"`
-	// Last modification time (UTC). Echo this back as UpdateBookingRequest
-	// .expected_updated_at for optimistic concurrency control.
+	// Last modification time (UTC). Echo this back as expected_updated_at of
+	// UpdateBooking, CancelBooking, AcceptBooking, RejectBooking or NoShowBooking for
+	// optimistic concurrency control.
 	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	// Opaque ids of the consumers on the booking (see Consumer.id, including the
 	// note on reissued ids). A booking made through CreateBooking has one; a booking

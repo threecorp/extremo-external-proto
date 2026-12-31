@@ -91,16 +91,22 @@ type BookServiceClient interface {
 	// when a change was committed after this call read the booking.
 	UpdateBooking(ctx context.Context, in *UpdateBookingRequest, opts ...grpc.CallOption) (*UpdateBookingResponse, error)
 	// CancelBooking cancels a booking (DRAFT / RESERVED / ORDERED -> CANCELED).
-	// Requires book.update. There is no hard-delete on the external surface.
+	// Requires book.update. There is no hard-delete on the external surface. Pass
+	// expected_updated_at (from Booking.updated_at) to act only on the booking you
+	// read: one changed since then returns ABORTED and stays as it is. Without it,
+	// the booking is canceled whatever changed. A booking whose status does not
+	// allow the call is INVALID_ARGUMENT, whatever the version.
 	CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*CancelBookingResponse, error)
 	// AcceptBooking confirms a DRAFT booking (DRAFT -> RESERVED), as the admin UI
-	// does. Requires book.moderate.
+	// does. Requires book.moderate. expected_updated_at works as in CancelBooking.
 	AcceptBooking(ctx context.Context, in *AcceptBookingRequest, opts ...grpc.CallOption) (*AcceptBookingResponse, error)
 	// RejectBooking declines a DRAFT booking (DRAFT -> CANCELED) of a tenant that
 	// does not auto-accept, as the admin UI does. Requires book.moderate.
+	// expected_updated_at works as in CancelBooking.
 	RejectBooking(ctx context.Context, in *RejectBookingRequest, opts ...grpc.CallOption) (*RejectBookingResponse, error)
 	// NoShowBooking records that the consumer did not show up (RESERVED ->
-	// NO_SHOW), as the admin UI does. Requires book.moderate.
+	// NO_SHOW), as the admin UI does. Requires book.moderate. expected_updated_at
+	// works as in CancelBooking.
 	NoShowBooking(ctx context.Context, in *NoShowBookingRequest, opts ...grpc.CallOption) (*NoShowBookingResponse, error)
 }
 
@@ -241,16 +247,22 @@ type BookServiceServer interface {
 	// when a change was committed after this call read the booking.
 	UpdateBooking(context.Context, *UpdateBookingRequest) (*UpdateBookingResponse, error)
 	// CancelBooking cancels a booking (DRAFT / RESERVED / ORDERED -> CANCELED).
-	// Requires book.update. There is no hard-delete on the external surface.
+	// Requires book.update. There is no hard-delete on the external surface. Pass
+	// expected_updated_at (from Booking.updated_at) to act only on the booking you
+	// read: one changed since then returns ABORTED and stays as it is. Without it,
+	// the booking is canceled whatever changed. A booking whose status does not
+	// allow the call is INVALID_ARGUMENT, whatever the version.
 	CancelBooking(context.Context, *CancelBookingRequest) (*CancelBookingResponse, error)
 	// AcceptBooking confirms a DRAFT booking (DRAFT -> RESERVED), as the admin UI
-	// does. Requires book.moderate.
+	// does. Requires book.moderate. expected_updated_at works as in CancelBooking.
 	AcceptBooking(context.Context, *AcceptBookingRequest) (*AcceptBookingResponse, error)
 	// RejectBooking declines a DRAFT booking (DRAFT -> CANCELED) of a tenant that
 	// does not auto-accept, as the admin UI does. Requires book.moderate.
+	// expected_updated_at works as in CancelBooking.
 	RejectBooking(context.Context, *RejectBookingRequest) (*RejectBookingResponse, error)
 	// NoShowBooking records that the consumer did not show up (RESERVED ->
-	// NO_SHOW), as the admin UI does. Requires book.moderate.
+	// NO_SHOW), as the admin UI does. Requires book.moderate. expected_updated_at
+	// works as in CancelBooking.
 	NoShowBooking(context.Context, *NoShowBookingRequest) (*NoShowBookingResponse, error)
 	mustEmbedUnimplementedBookServiceServer()
 }
