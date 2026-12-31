@@ -78,12 +78,14 @@ service BookService {
   // starts within 30 minutes keeps its time and services: changing them returns
   // INVALID_ARGUMENT without ErrorInfo. A changed service set follows the add-on
   // rules of CreateBooking. When services are only added, the ones the booking
-  // already has are not checked against each other, so a booking survives a later
-  // change of the shop's add-ons. When any is removed or replaced, all are checked;
-  // a booked service that the shop deleted since counts as removed. A call that
-  // changes the booking itself
-  // (not only external_id / metadata) without expected_updated_at returns ABORTED
-  // when a change was committed after this call read the booking.
+  // already has are not checked: an add-on stays although no booked service offers
+  // it any more, and two of them stay although one is a step of the other, also
+  // when an added service offers that one. So a booking survives a later change of
+  // the shop's add-ons. The added services are checked, against the booked ones
+  // too. When any is removed or replaced, all are checked; a booked service that
+  // the shop deleted since counts as removed. A call that changes the booking
+  // itself (not only external_id / metadata) without expected_updated_at returns
+  // ABORTED when a change was committed after this call read the booking.
   rpc UpdateBooking(UpdateBookingRequest) returns (UpdateBookingResponse) {
     option (google.api.http) = {
       patch: "/api/external/v1/{tenant_id}/books/{id}"
