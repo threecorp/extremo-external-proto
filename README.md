@@ -73,7 +73,7 @@ When several of these apply, the answer names one of them. A time outside busine
 
 `UpdateBooking` checks the staff member whenever `staff_id` is set, also when they are already on the booking; leave it unset to change only the name or the description.
 
-Consumer ids were reissued when consumers became each tenant's own records: a `Consumer.id` (or a `Booking.consumer_ids` entry) stored before that change may name no consumer or a different one. Look each consumer up again with `ListConsumers` (by `external_id`) or `CreateConsumer` (same contact, which returns the existing consumer) and store the new id.
+Consumer ids were reissued when consumers became each tenant's own records: a `Consumer.id` (or a `Booking.consumer_ids` entry) stored before that change may name no consumer or a different one. Look each consumer up again with `ListConsumers` (by `external_id`) or `CreateConsumer` (same contact and name, which returns the existing consumer, or registers a new one when none matches) and store the new id.
 
 The shop management RPCs (`ServiceService` writes, `TenantService` writes, `StaffService`, `AttendanceService`) do what the admin UI does. An update changes only the fields set in the request: a field left unset keeps its value, and a field set to `false`, `0` or `""` takes that value. The shop management RPCs return these codes:
 
