@@ -100,7 +100,8 @@ type BookServiceClient interface {
 	// does not auto-accept, as the admin UI does. Requires book.moderate.
 	RejectBooking(ctx context.Context, in *RejectBookingRequest, opts ...grpc.CallOption) (*RejectBookingResponse, error)
 	// NoShowBooking records that the consumer did not show up (RESERVED ->
-	// NO_SHOW), as the admin UI does. Requires book.moderate.
+	// NO_SHOW), as the admin UI does. Before the booking's start_at it is
+	// InvalidArgument. Requires book.moderate.
 	NoShowBooking(ctx context.Context, in *NoShowBookingRequest, opts ...grpc.CallOption) (*NoShowBookingResponse, error)
 }
 
@@ -250,7 +251,8 @@ type BookServiceServer interface {
 	// does not auto-accept, as the admin UI does. Requires book.moderate.
 	RejectBooking(context.Context, *RejectBookingRequest) (*RejectBookingResponse, error)
 	// NoShowBooking records that the consumer did not show up (RESERVED ->
-	// NO_SHOW), as the admin UI does. Requires book.moderate.
+	// NO_SHOW), as the admin UI does. Before the booking's start_at it is
+	// InvalidArgument. Requires book.moderate.
 	NoShowBooking(context.Context, *NoShowBookingRequest) (*NoShowBookingResponse, error)
 	mustEmbedUnimplementedBookServiceServer()
 }
