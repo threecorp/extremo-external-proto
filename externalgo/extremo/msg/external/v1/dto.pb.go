@@ -1103,8 +1103,8 @@ type TenantBookingSetting struct {
 	ReservationNote string `protobuf:"bytes,6,opt,name=reservation_note,json=reservationNote,proto3" json:"reservation_note,omitempty"`
 	// IANA time zone the hours are in. Always "Asia/Tokyo" today.
 	TimeZone string `protobuf:"bytes,7,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
-	// Not used today (0..1440): a booking still RESERVED after it ends stays
-	// RESERVED until the shop marks it NO_SHOW. Kept as the shop saved it.
+	// Saved but not used today (0..1440): a booking does not become NO_SHOW
+	// just because it ended. The shop marks it.
 	NoShowThresholdMinutes int32 `protobuf:"varint,8,opt,name=no_show_threshold_minutes,json=noShowThresholdMinutes,proto3" json:"no_show_threshold_minutes,omitempty"`
 	// When true, booking capacity follows staff shifts (see AttendanceService): a
 	// time is bookable only while a staff member is on shift, and calendar_slot,
