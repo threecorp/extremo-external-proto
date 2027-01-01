@@ -1527,8 +1527,8 @@ accepts it. </p></td>
                   <td>no_show_threshold_minutes</td>
                   <td><a href="#int32">int32</a></td>
                   <td></td>
-                  <td><p>Minutes after a booking ends before a booking still RESERVED is marked
-NO_SHOW automatically (0..1440). 0 turns the automatic marking off. </p></td>
+                  <td><p>Not used today (0..1440): a booking still RESERVED after it ends stays
+RESERVED until the shop marks it NO_SHOW. Kept as the shop saved it. </p></td>
                 </tr>
               
                 <tr>
@@ -6148,7 +6148,8 @@ it. </p></td>
                   <td>no_show_threshold_minutes</td>
                   <td><a href="#int32">int32</a></td>
                   <td>optional</td>
-                  <td><p>New minutes before an unattended booking becomes NO_SHOW (0..1440). </p></td>
+                  <td><p>Saved but not used today (0..1440): bookings are not marked NO_SHOW
+automatically. Call books.v1.BookService.NoShowBooking instead. </p></td>
                 </tr>
               
                 <tr>

@@ -131,7 +131,8 @@ message UpdateTenantSettingRequest {
   optional bool auto_accept_booking = 6;
   // New notes for consumers.
   optional string reservation_note = 7 [(buf.validate.field).string.max_len = 512];
-  // New minutes before an unattended booking becomes NO_SHOW (0..1440).
+  // Saved but not used today (0..1440): bookings are not marked NO_SHOW
+  // automatically. Call books.v1.BookService.NoShowBooking instead.
   optional int32 no_show_threshold_minutes = 8 [(buf.validate.field).int32 = {
     gte: 0
     lte: 1440
