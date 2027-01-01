@@ -601,6 +601,10 @@
                 </li>
               
                 <li>
+                  <a href="#extremo.api.external.services.v1.ServiceAddons"><span class="badge">M</span>ServiceAddons</a>
+                </li>
+              
+                <li>
                   <a href="#extremo.api.external.services.v1.ServiceImagePlacement"><span class="badge">M</span>ServiceImagePlacement</a>
                 </li>
               
@@ -1305,6 +1309,22 @@ this service records this price. </p></td>
                   <td>repeated</td>
                   <td><p>Images of the service, in display order (descending sort: a higher sort
 comes first). </p></td>
+                </tr>
+              
+                <tr>
+                  <td>is_addon_only</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td></td>
+                  <td><p>The service cannot be booked on its own, only in the same booking as a
+service that lists it in addon_ids. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>addon_ids</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td>repeated</td>
+                  <td><p>Services (Service.id) offered as add-ons when booking this one, in display
+order. To book one, include both ids in the same service_ids. </p></td>
                 </tr>
               
             </tbody>
@@ -2896,7 +2916,16 @@ are checked for the staff and consumers it keeps, as UpdateBooking checks them. 
                 <td><a href="#extremo.api.external.availability.v1.ListSlotsRequest">ListSlotsRequest</a></td>
                 <td><a href="#extremo.api.external.availability.v1.ListSlotsResponse">ListSlotsResponse</a></td>
                 <td><p>ListSlots returns per-slot availability (AVAILABLE / BUSY / FULL) for a
-tenant&#39;s service, or several services booked together, over a date range.</p></td>
+tenant&#39;s service, or several services booked together, over a date range.
+Services that break the add-on rules of CreateBooking return INVALID_ARGUMENT.
+With exclude_booking_id the services are checked as UpdateBooking checks them:
+not at all when they are the ones the booking has, and the slots are then
+checked for the length the booking was made with. A booked service that the
+shop deleted since has no id: send the ids that are left, and that length,
+which includes the deleted service, still counts. The id of a deleted service
+returns NOT_FOUND. When every service of the booking was deleted there is no id
+to send, so its free times cannot be listed; UpdateBooking without service_ids
+still moves it.</p></td>
               </tr>
             
           </tbody>
@@ -3220,7 +3249,8 @@ means nothing newer is visible yet; keep polling from next_cursor.</p></td>
                   <td>service_ids</td>
                   <td><a href="#uint64">uint64</a></td>
                   <td>repeated</td>
-                  <td><p>Services to book (&gt;= 1). Opaque service ids (see Service.id). </p></td>
+                  <td><p>Services to book (&gt;= 1), add-ons included. Opaque service ids (see
+Service.id). </p></td>
                 </tr>
               
                 <tr>
@@ -3806,6 +3836,12 @@ google.rpc.ErrorInfo detail (domain &#34;extremo.api.external&#34;) whose reason
 BookingConflictReason name: outside business hours, starting within 30
 minutes, or no free staff / seat. When two bookings race for the same free
 time, one may return ABORTED; retry it with the same idempotency_key.
+Two add-on rules return INVALID_ARGUMENT without ErrorInfo when broken. A
+service that is_addon_only needs, in the same service_ids, a service that lists
+it in addon_ids. An add-on (a service that is_addon_only, or that another one
+in service_ids lists in addon_ids) cannot be booked with a service above or
+below it in the menu tree: the total of one already includes the other. Services
+that are not add-ons may be.
 Requires book.create. Supply idempotency_key to make retries safe. For 24
 hours after the booking is created, resending the same request with the same
 key returns that booking as it is now (with any later change or
@@ -3827,9 +3863,16 @@ A new time or service set the schedule cannot take is rejected the same way
 as CreateBooking (INVALID_ARGUMENT &#43; google.rpc.ErrorInfo); a new start needs
 the same 30 minutes&#39; notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
 starts within 30 minutes keeps its time and services: changing them returns
-INVALID_ARGUMENT without ErrorInfo. A call that changes the booking itself
-(not only external_id / metadata) without expected_updated_at returns ABORTED
-when a change was committed after this call read the booking.</p></td>
+INVALID_ARGUMENT without ErrorInfo. A changed service set follows the add-on
+rules of CreateBooking. When services are only added, the ones the booking
+already has are not checked: an add-on stays although no booked service offers
+it any more, and two of them stay although one is a step of the other, also
+when an added service offers that one. So a booking survives a later change of
+the shop&#39;s add-ons. The added services are checked, against the booked ones
+too. When any is removed or replaced, all are checked; a booked service that
+the shop deleted since counts as removed. A call that changes the booking
+itself (not only external_id / metadata) without expected_updated_at returns
+ABORTED when a change was committed after this call read the booking.</p></td>
               </tr>
             
               <tr>
@@ -4644,7 +4687,8 @@ A consumer who signs in to book cannot be removed here (FAILED_PRECONDITION).</p
                   <td>duration</td>
                   <td><a href="#int32">int32</a></td>
                   <td></td>
-                  <td><p>The service&#39;s own duration in seconds (1..43200), children excluded. </p></td>
+                  <td><p>The service&#39;s own duration in seconds (1..43200), children excluded. 0 is
+accepted only with is_addon_only, for an add-on with no time of its own. </p></td>
                 </tr>
               
                 <tr>
@@ -4661,6 +4705,21 @@ and a service without a price are not told apart. </p></td>
                   <td><a href="#int32">int32</a></td>
                   <td></td>
                   <td><p>Display order among its siblings (0..100). </p></td>
+                </tr>
+              
+                <tr>
+                  <td>is_addon_only</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td></td>
+                  <td><p>Whether the service can be booked only as an add-on (see
+Service.is_addon_only). </p></td>
+                </tr>
+              
+                <tr>
+                  <td>addons</td>
+                  <td><a href="#extremo.api.external.services.v1.ServiceAddons">ServiceAddons</a></td>
+                  <td></td>
+                  <td><p>The add-ons to offer with it. Unset offers none. </p></td>
                 </tr>
               
             </tbody>
@@ -4980,6 +5039,32 @@ and a service without a price are not told apart. </p></td>
 
         
       
+        <h3 id="extremo.api.external.services.v1.ServiceAddons">ServiceAddons</h3>
+        <p>ServiceAddons is the set of services offered as add-ons when booking a service.</p><p>It is a message so that a request can leave the set out (keep it) or send it</p><p>empty (clear it).</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>service_ids</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td>repeated</td>
+                  <td><p>The add-ons (Service.id), of the same tenant. The service itself cannot be one.
+No two of the service and its add-ons may be above or below one another in the
+menu tree, and a service that is_addon_only has no add-ons. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
         <h3 id="extremo.api.external.services.v1.ServiceImagePlacement">ServiceImagePlacement</h3>
         <p>ServiceImagePlacement is the display order of one image in a reorder.</p>
 
@@ -5195,7 +5280,9 @@ and a service without a price are not told apart. </p></td>
                   <td>duration</td>
                   <td><a href="#int32">int32</a></td>
                   <td>optional</td>
-                  <td><p>New own duration in seconds. </p></td>
+                  <td><p>New own duration in seconds. A service may have 0 only while it is_addon_only,
+so clearing is_addon_only on one with 0 needs a positive duration in the same
+request. </p></td>
                 </tr>
               
                 <tr>
@@ -5210,6 +5297,21 @@ and a service without a price are not told apart. </p></td>
                   <td><a href="#int32">int32</a></td>
                   <td>optional</td>
                   <td><p>New display order among its siblings. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>is_addon_only</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td>optional</td>
+                  <td><p>Whether it can be booked only as an add-on (see Service.is_addon_only). </p></td>
+                </tr>
+              
+                <tr>
+                  <td>addons</td>
+                  <td><a href="#extremo.api.external.services.v1.ServiceAddons">ServiceAddons</a></td>
+                  <td></td>
+                  <td><p>The add-ons to offer with it, replacing the current set. Unset keeps the
+current set; an empty message clears it. </p></td>
                 </tr>
               
             </tbody>
@@ -5286,7 +5388,9 @@ service.create.</p></td>
                 <td><a href="#extremo.api.external.services.v1.UpdateServiceRequest">UpdateServiceRequest</a></td>
                 <td><a href="#extremo.api.external.services.v1.UpdateServiceResponse">UpdateServiceResponse</a></td>
                 <td><p>UpdateService changes the fields set in the request and keeps the others.
-Requires service.update.</p></td>
+The result is checked as a whole: a new parent_id that breaks a rule of
+ServiceAddons for add-ons already set returns INVALID_ARGUMENT. Requires
+service.update.</p></td>
               </tr>
             
               <tr>
@@ -5295,7 +5399,8 @@ Requires service.update.</p></td>
                 <td><a href="#extremo.api.external.services.v1.ReorderServicesResponse">ReorderServicesResponse</a></td>
                 <td><p>ReorderServices sets the parent and the display order of several services at
 once, as dragging the menu tree in the admin UI does. All the moves apply, or
-none do. Requires service.update.</p></td>
+none do. A move that breaks a rule of ServiceAddons for add-ons already set
+returns INVALID_ARGUMENT. Requires service.update.</p></td>
               </tr>
             
               <tr>

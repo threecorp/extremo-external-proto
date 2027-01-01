@@ -36,6 +36,15 @@ const (
 type AvailabilityServiceClient interface {
 	// ListSlots returns per-slot availability (AVAILABLE / BUSY / FULL) for a
 	// tenant's service, or several services booked together, over a date range.
+	// Services that break the add-on rules of CreateBooking return INVALID_ARGUMENT.
+	// With exclude_booking_id the services are checked as UpdateBooking checks them:
+	// not at all when they are the ones the booking has, and the slots are then
+	// checked for the length the booking was made with. A booked service that the
+	// shop deleted since has no id: send the ids that are left, and that length,
+	// which includes the deleted service, still counts. The id of a deleted service
+	// returns NOT_FOUND. When every service of the booking was deleted there is no id
+	// to send, so its free times cannot be listed; UpdateBooking without service_ids
+	// still moves it.
 	ListSlots(ctx context.Context, in *ListSlotsRequest, opts ...grpc.CallOption) (*ListSlotsResponse, error)
 }
 
@@ -66,6 +75,15 @@ func (c *availabilityServiceClient) ListSlots(ctx context.Context, in *ListSlots
 type AvailabilityServiceServer interface {
 	// ListSlots returns per-slot availability (AVAILABLE / BUSY / FULL) for a
 	// tenant's service, or several services booked together, over a date range.
+	// Services that break the add-on rules of CreateBooking return INVALID_ARGUMENT.
+	// With exclude_booking_id the services are checked as UpdateBooking checks them:
+	// not at all when they are the ones the booking has, and the slots are then
+	// checked for the length the booking was made with. A booked service that the
+	// shop deleted since has no id: send the ids that are left, and that length,
+	// which includes the deleted service, still counts. The id of a deleted service
+	// returns NOT_FOUND. When every service of the booking was deleted there is no id
+	// to send, so its free times cannot be listed; UpdateBooking without service_ids
+	// still moves it.
 	ListSlots(context.Context, *ListSlotsRequest) (*ListSlotsResponse, error)
 	mustEmbedUnimplementedAvailabilityServiceServer()
 }
