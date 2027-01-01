@@ -102,15 +102,23 @@ message GetTenantResponse {
 
 // UpdateTenantSettingRequest changes a tenant's booking settings (see
 // TenantBookingSetting). A field left unset keeps its current value; a field set
-// to false, 0 or "" takes that value. After the update calendar_start must be
-// before calendar_end, or the request returns INVALID_ARGUMENT.
+// to false, 0 or "" takes that value if it is valid. After the update
+// calendar_start must be before calendar_end, or the request returns
+// INVALID_ARGUMENT.
 //
 // calendar_start and calendar_end can only describe a shop that opens once a day,
 // at the same whole hours on all seven days. For any other shop a request that
 // changes them returns INVALID_ARGUMENT and the hours stay; use business_hours.
-// Setting business_hours together with either of them returns INVALID_ARGUMENT.
+// Sending back the values GetTenant returned changes nothing. Setting business_hours
+// together with either of them returns INVALID_ARGUMENT.
 // Bookings already made outside the new hours stay as they are.
 message UpdateTenantSettingRequest {
+  option (buf.validate.message).cel = {
+    id: "update_tenant_setting.hours"
+    message: "set either business_hours or calendar_start and calendar_end"
+    expression: "!has(this.business_hours) || (!has(this.calendar_start) && !has(this.calendar_end))"
+  };
+
   // Tenant to update.
   uint64 tenant_id = 1 [(buf.validate.field).uint64.gt = 0];
   // Deprecated: use business_hours. New first bookable hour of every day (5..28).
@@ -168,8 +176,13 @@ message WeeklyBusinessHours {
     message: "300 <= start_minute < end_minute <= 1740"
     expression: "this.periods.all(p, 300 <= p.start_minute && p.start_minute < p.end_minute && p.end_minute <= 1740)"
   };
+  option (buf.validate.message).cel = {
+    id: "weekly_business_hours.per_weekday"
+    message: "a weekday takes at most 5 periods"
+    expression: "[0, 1, 2, 3, 4, 5, 6].all(d, this.periods.filter(p, p.weekday == d).size() <= 5)"
+  };
 
-  // The open periods, in any order (1..35, at most 5 of one weekday).
+  // The open periods, in any order (1..35, at most 5 of one weekday as sent).
   repeated extremo.msg.external.v1.BusinessHour periods = 1 [(buf.validate.field).repeated = {
     min_items: 1
     max_items: 35

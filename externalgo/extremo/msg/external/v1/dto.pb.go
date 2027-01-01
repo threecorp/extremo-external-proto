@@ -1230,14 +1230,17 @@ func (x *TenantBookingSetting) GetBusinessHours() []*BusinessHour {
 }
 
 // BusinessHour is one open period of a weekday, every week. A booking must fit
-// inside one open period; it may end exactly at end_minute.
+// inside one open period and may end exactly at end_minute. Periods that touch count
+// as one for this, also where a day ends and the next begins at 05:00. Slots are
+// counted from every start_minute, so they start over after a break.
 type BusinessHour struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// Day of the week the period belongs to: 0 = Sunday .. 6 = Saturday. A day runs
-	// from 05:00 to 05:00, so 01:00 on Saturday belongs to Friday.
+	// Day of the week the period belongs to: 0 (also when left out) = Sunday ..
+	// 6 = Saturday. A day runs from 05:00 to 05:00, so 01:00 on Saturday belongs to
+	// Friday.
 	Weekday int32 `protobuf:"varint,1,opt,name=weekday,proto3" json:"weekday,omitempty"`
 	// Opening time in minutes after 00:00 of that weekday (690 = 11:30); 05:00 at the
 	// earliest.
