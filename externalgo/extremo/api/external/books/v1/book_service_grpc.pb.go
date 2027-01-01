@@ -108,19 +108,16 @@ type BookServiceClient interface {
 	// NO_SHOW), as the admin UI does. A booking with a recorded visit is refused
 	// (INVALID_ARGUMENT). Requires book.moderate.
 	NoShowBooking(ctx context.Context, in *NoShowBookingRequest, opts ...grpc.CallOption) (*NoShowBookingResponse, error)
-	// RecordBookingVisit records a step of the consumer's visit at the time of the
-	// call, as the admin UI does: they arrived, the service started, or the visit
-	// ended. Steps go forward only and may be skipped; a later step records the
-	// arrival too when there is none. The booking must be RESERVED or ORDERED and
-	// start within 12 hours or have started, and the step must not be recorded yet;
-	// otherwise INVALID_ARGUMENT. When the visit is no longer the one in seen, it
-	// returns ABORTED and writes nothing: read the booking again. A retry of a call
-	// that succeeded gets ABORTED too. Neither the status nor updated_at changes.
+	// RecordBookingVisit records that the consumer came, at the time of the call, as
+	// the admin UI does. The booking must be RESERVED or ORDERED, start within 12
+	// hours or have started, and have no visit recorded yet; otherwise
+	// INVALID_ARGUMENT, so a retry of a call that succeeded is refused too: read the
+	// booking, whose arrived_at tells. Neither the status nor updated_at changes.
 	// Requires book.update.
 	RecordBookingVisit(ctx context.Context, in *RecordBookingVisitRequest, opts ...grpc.CallOption) (*RecordBookingVisitResponse, error)
-	// UndoBookingVisit takes back the furthest step of the visit that is recorded.
-	// INVALID_ARGUMENT when none is, and ABORTED when the visit is no longer the one
-	// in seen. Neither the status nor updated_at changes. Requires book.update.
+	// UndoBookingVisit takes the recorded visit back. INVALID_ARGUMENT when none is
+	// recorded, and ABORTED when it is not the one in arrived_at: read the booking
+	// again. Neither the status nor updated_at changes. Requires book.update.
 	UndoBookingVisit(ctx context.Context, in *UndoBookingVisitRequest, opts ...grpc.CallOption) (*UndoBookingVisitResponse, error)
 }
 
@@ -295,19 +292,16 @@ type BookServiceServer interface {
 	// NO_SHOW), as the admin UI does. A booking with a recorded visit is refused
 	// (INVALID_ARGUMENT). Requires book.moderate.
 	NoShowBooking(context.Context, *NoShowBookingRequest) (*NoShowBookingResponse, error)
-	// RecordBookingVisit records a step of the consumer's visit at the time of the
-	// call, as the admin UI does: they arrived, the service started, or the visit
-	// ended. Steps go forward only and may be skipped; a later step records the
-	// arrival too when there is none. The booking must be RESERVED or ORDERED and
-	// start within 12 hours or have started, and the step must not be recorded yet;
-	// otherwise INVALID_ARGUMENT. When the visit is no longer the one in seen, it
-	// returns ABORTED and writes nothing: read the booking again. A retry of a call
-	// that succeeded gets ABORTED too. Neither the status nor updated_at changes.
+	// RecordBookingVisit records that the consumer came, at the time of the call, as
+	// the admin UI does. The booking must be RESERVED or ORDERED, start within 12
+	// hours or have started, and have no visit recorded yet; otherwise
+	// INVALID_ARGUMENT, so a retry of a call that succeeded is refused too: read the
+	// booking, whose arrived_at tells. Neither the status nor updated_at changes.
 	// Requires book.update.
 	RecordBookingVisit(context.Context, *RecordBookingVisitRequest) (*RecordBookingVisitResponse, error)
-	// UndoBookingVisit takes back the furthest step of the visit that is recorded.
-	// INVALID_ARGUMENT when none is, and ABORTED when the visit is no longer the one
-	// in seen. Neither the status nor updated_at changes. Requires book.update.
+	// UndoBookingVisit takes the recorded visit back. INVALID_ARGUMENT when none is
+	// recorded, and ABORTED when it is not the one in arrived_at: read the booking
+	// again. Neither the status nor updated_at changes. Requires book.update.
 	UndoBookingVisit(context.Context, *UndoBookingVisitRequest) (*UndoBookingVisitResponse, error)
 	mustEmbedUnimplementedBookServiceServer()
 }

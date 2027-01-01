@@ -115,14 +115,11 @@ service BookService {
       body: "*"
     };
   }
-  // RecordBookingVisit records a step of the consumer's visit at the time of the
-  // call, as the admin UI does: they arrived, the service started, or the visit
-  // ended. Steps go forward only and may be skipped; a later step records the
-  // arrival too when there is none. The booking must be RESERVED or ORDERED and
-  // start within 12 hours or have started, and the step must not be recorded yet;
-  // otherwise INVALID_ARGUMENT. When the visit is no longer the one in seen, it
-  // returns ABORTED and writes nothing: read the booking again. A retry of a call
-  // that succeeded gets ABORTED too. Neither the status nor updated_at changes.
+  // RecordBookingVisit records that the consumer came, at the time of the call, as
+  // the admin UI does. The booking must be RESERVED or ORDERED, start within 12
+  // hours or have started, and have no visit recorded yet; otherwise
+  // INVALID_ARGUMENT, so a retry of a call that succeeded is refused too: read the
+  // booking, whose arrived_at tells. Neither the status nor updated_at changes.
   // Requires book.update.
   rpc RecordBookingVisit(RecordBookingVisitRequest) returns (RecordBookingVisitResponse) {
     option (google.api.http) = {
@@ -130,9 +127,9 @@ service BookService {
       body: "*"
     };
   }
-  // UndoBookingVisit takes back the furthest step of the visit that is recorded.
-  // INVALID_ARGUMENT when none is, and ABORTED when the visit is no longer the one
-  // in seen. Neither the status nor updated_at changes. Requires book.update.
+  // UndoBookingVisit takes the recorded visit back. INVALID_ARGUMENT when none is
+  // recorded, and ABORTED when it is not the one in arrived_at: read the booking
+  // again. Neither the status nor updated_at changes. Requires book.update.
   rpc UndoBookingVisit(UndoBookingVisitRequest) returns (UndoBookingVisitResponse) {
     option (google.api.http) = {
       post: "/api/external/v1/{tenant_id}/books/{id}:undoVisit"
@@ -359,51 +356,32 @@ message NoShowBookingResponse {
   extremo.msg.external.v1.Booking booking = 1;
 }
 
-// BookingSeenVisit is the visit of a booking as the caller read it. Leave a time
-// unset when the booking had none; all three unset means no visit was recorded.
-message BookingSeenVisit {
-  // The Booking.arrived_at the caller read.
-  google.protobuf.Timestamp arrived_at = 1;
-  // The Booking.service_started_at the caller read.
-  google.protobuf.Timestamp service_started_at = 2;
-  // The Booking.finished_at the caller read.
-  google.protobuf.Timestamp finished_at = 3;
-}
-
-// RecordBookingVisitRequest records one step of a consumer's visit.
+// RecordBookingVisitRequest records that the consumer of a booking came.
 message RecordBookingVisitRequest {
   // Tenant the booking belongs to.
   uint64 tenant_id = 1 [(buf.validate.field).uint64.gt = 0];
   // Booking the consumer came for.
   uint64 id = 2 [(buf.validate.field).uint64.gt = 0];
-  // The step to record.
-  extremo.msg.external.v1.BookingVisitStep step = 3 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-  // The visit the caller read (required; send an empty object when the booking had
-  // none), compared to the millisecond. updated_at cannot be used for this, because
-  // recording a visit does not change it.
-  BookingSeenVisit seen = 4 [(buf.validate.field).required = true];
 }
 
-// RecordBookingVisitResponse carries the booking with the step recorded.
+// RecordBookingVisitResponse carries the booking with the visit recorded.
 message RecordBookingVisitResponse {
   // The booking.
   extremo.msg.external.v1.Booking booking = 1;
 }
 
-// UndoBookingVisitRequest takes back the furthest recorded step of a visit.
+// UndoBookingVisitRequest takes the recorded visit of a booking back.
 message UndoBookingVisitRequest {
   // Tenant the booking belongs to.
   uint64 tenant_id = 1 [(buf.validate.field).uint64.gt = 0];
   // Booking whose visit to take back.
   uint64 id = 2 [(buf.validate.field).uint64.gt = 0];
-  // The visit the caller read, as in RecordBookingVisitRequest.
-  BookingSeenVisit seen = 3 [(buf.validate.field).required = true];
+  // The Booking.arrived_at the caller read (required), compared to the millisecond.
+  // updated_at cannot be used for this, because recording a visit does not change it.
+  google.protobuf.Timestamp arrived_at = 3 [(buf.validate.field).required = true];
 }
 
-// UndoBookingVisitResponse carries the booking without the step.
+// UndoBookingVisitResponse carries the booking without a visit.
 message UndoBookingVisitResponse {
   // The booking.
   extremo.msg.external.v1.Booking booking = 1;

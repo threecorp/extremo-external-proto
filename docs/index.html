@@ -252,10 +252,6 @@
                 </li>
               
                 <li>
-                  <a href="#extremo.msg.external.v1.BookingVisitStep"><span class="badge">E</span>BookingVisitStep</a>
-                </li>
-              
-                <li>
                   <a href="#extremo.msg.external.v1.ServiceImageType"><span class="badge">E</span>ServiceImageType</a>
                 </li>
               
@@ -404,10 +400,6 @@
               
                 <li>
                   <a href="#extremo.api.external.books.v1.AcceptBookingResponse"><span class="badge">M</span>AcceptBookingResponse</a>
-                </li>
-              
-                <li>
-                  <a href="#extremo.api.external.books.v1.BookingSeenVisit"><span class="badge">M</span>BookingSeenVisit</a>
                 </li>
               
                 <li>
@@ -1042,22 +1034,8 @@ tenant among bookings). </p></td>
                   <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
                   <td></td>
                   <td><p>When the shop recorded that the consumer came (UTC); unset when no visit is
-recorded. This and the two times below are the shop&#39;s own record: the shop&#39;s
-booking page tells a consumer only that they came. </p></td>
-                </tr>
-              
-                <tr>
-                  <td>service_started_at</td>
-                  <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
-                  <td></td>
-                  <td><p>When the shop recorded that the service started (UTC); unset when it did not. </p></td>
-                </tr>
-              
-                <tr>
-                  <td>finished_at</td>
-                  <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
-                  <td></td>
-                  <td><p>When the shop recorded that the visit ended (UTC); unset when it did not. </p></td>
+recorded. This is the shop&#39;s own record: its booking page tells a consumer only
+that they came. </p></td>
                 </tr>
               
             </tbody>
@@ -1144,7 +1122,7 @@ only happens for an event recorded before the id was kept on delete. </p></td>
                   <td><a href="#extremo.msg.external.v1.Booking">Booking</a></td>
                   <td></td>
                   <td><p>The booking as it is when the feed is read, which may include later changes,
-so an event does not tell which step of a visit it was. Absent if the booking has since
+so an event does not tell whether a visit was recorded or taken back. Absent if the booking has since
 been hard-deleted (the event type still records what happened). </p></td>
                 </tr>
               
@@ -1576,9 +1554,8 @@ accepts it. </p></td>
                   <td>no_show_threshold_minutes</td>
                   <td><a href="#int32">int32</a></td>
                   <td></td>
-                  <td><p>Minutes after a booking ends before a booking still RESERVED, with no arrival
-recorded, is marked NO_SHOW automatically (0..1440). 0, where a new shop
-starts, turns the automatic marking off. </p></td>
+                  <td><p>Minutes after a booking ends before a booking still RESERVED is marked
+NO_SHOW automatically (0..1440). 0 turns the automatic marking off. </p></td>
                 </tr>
               
                 <tr>
@@ -1846,8 +1823,8 @@ the theme of its website, which this API does not expose. </p></td>
               <tr>
                 <td>BOOKING_EVENT_TYPE_UPDATED</td>
                 <td>2</td>
-                <td><p>A booking&#39;s attributes changed, or a step of the consumer&#39;s visit was recorded
-or taken back (Booking.updated_at stays the same then).</p></td>
+                <td><p>A booking&#39;s attributes changed, or the consumer&#39;s visit was recorded or taken
+back (Booking.updated_at stays the same then).</p></td>
               </tr>
             
               <tr>
@@ -1913,41 +1890,6 @@ or taken back (Booking.updated_at stays the same then).</p></td>
                 <td>BOOKING_STATUS_NO_SHOW</td>
                 <td>5</td>
                 <td><p>The consumer did not show up.</p></td>
-              </tr>
-            
-          </tbody>
-        </table>
-      
-        <h3 id="extremo.msg.external.v1.BookingVisitStep">BookingVisitStep</h3>
-        <p>BookingVisitStep is a step of a consumer's visit that the shop records.</p>
-        <table class="enum-table">
-          <thead>
-            <tr><td>Name</td><td>Number</td><td>Description</td></tr>
-          </thead>
-          <tbody>
-            
-              <tr>
-                <td>BOOKING_VISIT_STEP_UNSPECIFIED</td>
-                <td>0</td>
-                <td><p>Unspecified / unknown step.</p></td>
-              </tr>
-            
-              <tr>
-                <td>BOOKING_VISIT_STEP_ARRIVED</td>
-                <td>1</td>
-                <td><p>The consumer came (Booking.arrived_at).</p></td>
-              </tr>
-            
-              <tr>
-                <td>BOOKING_VISIT_STEP_IN_SERVICE</td>
-                <td>2</td>
-                <td><p>The service started (Booking.service_started_at).</p></td>
-              </tr>
-            
-              <tr>
-                <td>BOOKING_VISIT_STEP_FINISHED</td>
-                <td>3</td>
-                <td><p>The visit ended (Booking.finished_at).</p></td>
               </tr>
             
           </tbody>
@@ -3223,44 +3165,6 @@ means nothing newer is visible yet; keep polling from next_cursor.</p></td>
 
         
       
-        <h3 id="extremo.api.external.books.v1.BookingSeenVisit">BookingSeenVisit</h3>
-        <p>BookingSeenVisit is the visit of a booking as the caller read it. Leave a time</p><p>unset when the booking had none; all three unset means no visit was recorded.</p>
-
-        
-          <table class="field-table">
-            <thead>
-              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
-            </thead>
-            <tbody>
-              
-                <tr>
-                  <td>arrived_at</td>
-                  <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
-                  <td></td>
-                  <td><p>The Booking.arrived_at the caller read. </p></td>
-                </tr>
-              
-                <tr>
-                  <td>service_started_at</td>
-                  <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
-                  <td></td>
-                  <td><p>The Booking.service_started_at the caller read. </p></td>
-                </tr>
-              
-                <tr>
-                  <td>finished_at</td>
-                  <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
-                  <td></td>
-                  <td><p>The Booking.finished_at the caller read. </p></td>
-                </tr>
-              
-            </tbody>
-          </table>
-
-          
-
-        
-      
         <h3 id="extremo.api.external.books.v1.CancelBookingRequest">CancelBookingRequest</h3>
         <p>CancelBookingRequest cancels a booking.</p>
 
@@ -3684,7 +3588,7 @@ tagged with an external_id / metadata through it; other bookings are excluded. <
         
       
         <h3 id="extremo.api.external.books.v1.RecordBookingVisitRequest">RecordBookingVisitRequest</h3>
-        <p>RecordBookingVisitRequest records one step of a consumer's visit.</p>
+        <p>RecordBookingVisitRequest records that the consumer of a booking came.</p>
 
         
           <table class="field-table">
@@ -3707,22 +3611,6 @@ tagged with an external_id / metadata through it; other bookings are excluded. <
                   <td><p>Booking the consumer came for. </p></td>
                 </tr>
               
-                <tr>
-                  <td>step</td>
-                  <td><a href="#extremo.msg.external.v1.BookingVisitStep">extremo.msg.external.v1.BookingVisitStep</a></td>
-                  <td></td>
-                  <td><p>The step to record. </p></td>
-                </tr>
-              
-                <tr>
-                  <td>seen</td>
-                  <td><a href="#extremo.api.external.books.v1.BookingSeenVisit">BookingSeenVisit</a></td>
-                  <td></td>
-                  <td><p>The visit the caller read (required; send an empty object when the booking had
-none), compared to the millisecond. updated_at cannot be used for this, because
-recording a visit does not change it. </p></td>
-                </tr>
-              
             </tbody>
           </table>
 
@@ -3731,7 +3619,7 @@ recording a visit does not change it. </p></td>
         
       
         <h3 id="extremo.api.external.books.v1.RecordBookingVisitResponse">RecordBookingVisitResponse</h3>
-        <p>RecordBookingVisitResponse carries the booking with the step recorded.</p>
+        <p>RecordBookingVisitResponse carries the booking with the visit recorded.</p>
 
         
           <table class="field-table">
@@ -3817,7 +3705,7 @@ recording a visit does not change it. </p></td>
         
       
         <h3 id="extremo.api.external.books.v1.UndoBookingVisitRequest">UndoBookingVisitRequest</h3>
-        <p>UndoBookingVisitRequest takes back the furthest recorded step of a visit.</p>
+        <p>UndoBookingVisitRequest takes the recorded visit of a booking back.</p>
 
         
           <table class="field-table">
@@ -3841,10 +3729,11 @@ recording a visit does not change it. </p></td>
                 </tr>
               
                 <tr>
-                  <td>seen</td>
-                  <td><a href="#extremo.api.external.books.v1.BookingSeenVisit">BookingSeenVisit</a></td>
+                  <td>arrived_at</td>
+                  <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
                   <td></td>
-                  <td><p>The visit the caller read, as in RecordBookingVisitRequest. </p></td>
+                  <td><p>The Booking.arrived_at the caller read (required), compared to the millisecond.
+updated_at cannot be used for this, because recording a visit does not change it. </p></td>
                 </tr>
               
             </tbody>
@@ -3855,7 +3744,7 @@ recording a visit does not change it. </p></td>
         
       
         <h3 id="extremo.api.external.books.v1.UndoBookingVisitResponse">UndoBookingVisitResponse</h3>
-        <p>UndoBookingVisitResponse carries the booking without the step.</p>
+        <p>UndoBookingVisitResponse carries the booking without a visit.</p>
 
         
           <table class="field-table">
@@ -4128,14 +4017,11 @@ NO_SHOW), as the admin UI does. A booking with a recorded visit is refused
                 <td>RecordBookingVisit</td>
                 <td><a href="#extremo.api.external.books.v1.RecordBookingVisitRequest">RecordBookingVisitRequest</a></td>
                 <td><a href="#extremo.api.external.books.v1.RecordBookingVisitResponse">RecordBookingVisitResponse</a></td>
-                <td><p>RecordBookingVisit records a step of the consumer&#39;s visit at the time of the
-call, as the admin UI does: they arrived, the service started, or the visit
-ended. Steps go forward only and may be skipped; a later step records the
-arrival too when there is none. The booking must be RESERVED or ORDERED and
-start within 12 hours or have started, and the step must not be recorded yet;
-otherwise INVALID_ARGUMENT. When the visit is no longer the one in seen, it
-returns ABORTED and writes nothing: read the booking again. A retry of a call
-that succeeded gets ABORTED too. Neither the status nor updated_at changes.
+                <td><p>RecordBookingVisit records that the consumer came, at the time of the call, as
+the admin UI does. The booking must be RESERVED or ORDERED, start within 12
+hours or have started, and have no visit recorded yet; otherwise
+INVALID_ARGUMENT, so a retry of a call that succeeded is refused too: read the
+booking, whose arrived_at tells. Neither the status nor updated_at changes.
 Requires book.update.</p></td>
               </tr>
             
@@ -4143,9 +4029,9 @@ Requires book.update.</p></td>
                 <td>UndoBookingVisit</td>
                 <td><a href="#extremo.api.external.books.v1.UndoBookingVisitRequest">UndoBookingVisitRequest</a></td>
                 <td><a href="#extremo.api.external.books.v1.UndoBookingVisitResponse">UndoBookingVisitResponse</a></td>
-                <td><p>UndoBookingVisit takes back the furthest step of the visit that is recorded.
-INVALID_ARGUMENT when none is, and ABORTED when the visit is no longer the one
-in seen. Neither the status nor updated_at changes. Requires book.update.</p></td>
+                <td><p>UndoBookingVisit takes the recorded visit back. INVALID_ARGUMENT when none is
+recorded, and ABORTED when it is not the one in arrived_at: read the booking
+again. Neither the status nor updated_at changes. Requires book.update.</p></td>
               </tr>
             
           </tbody>
