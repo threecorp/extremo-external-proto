@@ -203,6 +203,10 @@
                 </li>
               
                 <li>
+                  <a href="#extremo.msg.external.v1.BusinessHour"><span class="badge">M</span>BusinessHour</a>
+                </li>
+              
+                <li>
                   <a href="#extremo.msg.external.v1.Consumer"><span class="badge">M</span>Consumer</a>
                 </li>
               
@@ -738,6 +742,10 @@
                   <a href="#extremo.api.external.tenants.v1.UpdateTenantThemeResponse"><span class="badge">M</span>UpdateTenantThemeResponse</a>
                 </li>
               
+                <li>
+                  <a href="#extremo.api.external.tenants.v1.WeeklyBusinessHours"><span class="badge">M</span>WeeklyBusinessHours</a>
+                </li>
+              
               
               
               
@@ -1106,6 +1114,48 @@ been hard-deleted (the event type still records what happened). </p></td>
 
         
       
+        <h3 id="extremo.msg.external.v1.BusinessHour">BusinessHour</h3>
+        <p>BusinessHour is one open period of a weekday, every week. A booking must fit</p><p>inside one open period and may end exactly at end_minute. Periods that touch count</p><p>as one for this, also where a day ends and the next begins at 05:00. Slots are</p><p>counted from every start_minute, so they start over after a break.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>weekday</td>
+                  <td><a href="#int32">int32</a></td>
+                  <td></td>
+                  <td><p>Day of the week the period belongs to: 0 (also when left out) = Sunday ..
+6 = Saturday. A day runs from 05:00 to 05:00, so 01:00 on Saturday belongs to
+Friday. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>start_minute</td>
+                  <td><a href="#int32">int32</a></td>
+                  <td></td>
+                  <td><p>Opening time in minutes after 00:00 of that weekday (690 = 11:30); 05:00 at the
+earliest. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>end_minute</td>
+                  <td><a href="#int32">int32</a></td>
+                  <td></td>
+                  <td><p>Closing time in minutes after 00:00 of that weekday (1560 = 02:00 the next
+day); at most 05:00 the next day, and after start_minute. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
         <h3 id="extremo.msg.external.v1.Consumer">Consumer</h3>
         <p>Consumer is one of a tenant's own consumer records as managed over the external</p><p>partner API. `id` is the opaque Extremo handle (tenant-scoped) — use it in future</p><p>booking calls; `external_id` is the partner's own id for the consumer, if one was</p><p>set. A contact the tenant does not keep itself is read from the account of a consumer who</p><p>signs in to book.</p>
 
@@ -1464,7 +1514,7 @@ comes first). </p></td>
         
       
         <h3 id="extremo.msg.external.v1.TenantBookingSetting">TenantBookingSetting</h3>
-        <p>TenantBookingSetting is the part of a tenant's settings that shapes its booking</p><p>calendar. Hours are wall-clock hours in `time_zone`; a value of 24 or more is</p><p>an hour of the next day (26 = 02:00 the next day). Which scheduling strategy</p><p>applies is reported by AvailabilityService.ListSlots as `schedule_type`.</p>
+        <p>TenantBookingSetting is the part of a tenant's settings that shapes its</p><p>booking calendar. Hours and minutes are wall-clock times in `time_zone`; a</p><p>value past midnight is on the next day (hour 26, or minute 1560, = 02:00 the</p><p>next day). Which scheduling strategy applies is reported by</p><p>AvailabilityService.ListSlots as `schedule_type`.</p>
 
         
           <table class="field-table">
@@ -1477,14 +1527,16 @@ comes first). </p></td>
                   <td>calendar_start</td>
                   <td><a href="#int32">int32</a></td>
                   <td></td>
-                  <td><p>First bookable hour of a day (5..28). </p></td>
+                  <td><p><strong>Deprecated.</strong> Deprecated: read business_hours. The earliest opening of the week as a whole
+hour, rounded down (5..28). The shop can be closed at this hour on some days. </p></td>
                 </tr>
               
                 <tr>
                   <td>calendar_end</td>
                   <td><a href="#int32">int32</a></td>
                   <td></td>
-                  <td><p>Hour the shop closes (6..29); a booking may end exactly at this hour. </p></td>
+                  <td><p><strong>Deprecated.</strong> Deprecated: read business_hours. The latest closing of the week as a whole
+hour, rounded up (6..29). </p></td>
                 </tr>
               
                 <tr>
@@ -1542,9 +1594,46 @@ calendar_slot alone sizes each slot. Busy time imported from staff members&#39;
 connected calendars applies only when true. </p></td>
                 </tr>
               
+                <tr>
+                  <td>business_hours</td>
+                  <td><a href="#extremo.msg.external.v1.BusinessHour">BusinessHour</a></td>
+                  <td>repeated</td>
+                  <td><p>Weekly opening hours, by weekday and start. A weekday without an element is a
+weekly day off, and the gap between two elements of a weekday is a break. Days
+the shop closes or opens for once are not listed here: ask
+AvailabilityService.ListSlots for the times that can be booked. Empty only when
+the server does not support the field yet. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
+          
+            
+            
+            <h4>Fields with deprecated option</h4>
+            <table>
+              <thead>
+                <tr>
+                  <td>Name</td>
+                  <td>Option</td>
+                </tr>
+              </thead>
+              <tbody>
+              
+                <tr>
+                  <td>calendar_start</td>
+                  <td><p>true</p></td>
+                </tr>
+              
+                <tr>
+                  <td>calendar_end</td>
+                  <td><p>true</p></td>
+                </tr>
+              
+              </tbody>
+            </table>
+            
           
 
         
@@ -2609,7 +2698,7 @@ attendance.reassign scope. </p></td>
 
       
         <h3 id="extremo.api.external.attendances.v1.AttendanceService">AttendanceService</h3>
-        <p>AttendanceService manages a tenant's staff shifts and their breaks, as the</p><p>admin UI does: reads (attendance.read), creating (attendance.create), changing</p><p>(attendance.update), moving a shift to another staff member</p><p>(attendance.reassign) and deleting (attendance.delete).</p><p>A shift belongs to a staff member listed by StaffService.ListStaff, may not</p><p>overlap another shift of the same staff member, and may span several days. Its</p><p>start and its end must each fall within the shop's business hours of their own</p><p>day (TenantBookingSetting.calendar_start .. calendar_end, minute precision). A</p><p>break must lie within its shift.</p><p>Deleting a shift, or moving it to another staff member, removes the previous</p><p>staff member as the requested staff of the bookings overlapping the shift's</p><p>time before the change, except bookings that are CANCELED or NO_SHOW; the</p><p>bookings themselves remain.</p><p>An update changes only the fields set in the request, so two updates of</p><p>different fields of the same shift both apply. An id of another tenant, or a</p><p>break of another shift, returns NOT_FOUND. An invalid value returns</p><p>INVALID_ARGUMENT. A write to a shift or its breaks returns ABORTED when another</p><p>request moved the shift to another staff member while this one ran, or when it</p><p>hits a database deadlock with another edit; read the shift again and retry.</p>
+        <p>AttendanceService manages a tenant's staff shifts and their breaks, as the</p><p>admin UI does: reads (attendance.read), creating (attendance.create), changing</p><p>(attendance.update), moving a shift to another staff member</p><p>(attendance.reassign) and deleting (attendance.delete).</p><p>A shift belongs to a staff member listed by StaffService.ListStaff, may not</p><p>overlap another shift of the same staff member, and may span several days. Its</p><p>start and its end must each fall between the first opening and the last closing</p><p>of their own day (TenantBookingSetting.business_hours, minute precision), so a</p><p>shift may run through the shop's break. A day the shop opens for once counts with</p><p>that opening too; on a day without any opening the earliest opening and the latest</p><p>closing of the week apply. A break must lie within its shift.</p><p>Deleting a shift, or moving it to another staff member, removes the previous</p><p>staff member as the requested staff of the bookings overlapping the shift's</p><p>time before the change, except bookings that are CANCELED or NO_SHOW; the</p><p>bookings themselves remain.</p><p>An update changes only the fields set in the request, so two updates of</p><p>different fields of the same shift both apply. An id of another tenant, or a</p><p>break of another shift, returns NOT_FOUND. An invalid value returns</p><p>INVALID_ARGUMENT. A write to a shift or its breaks returns ABORTED when another</p><p>request moved the shift to another staff member while this one ran, or when it</p><p>hits a database deadlock with another edit; read the shift again and retry.</p>
         <table class="enum-table">
           <thead>
             <tr><td>Method Name</td><td>Request Type</td><td>Response Type</td><td>Description</td></tr>
@@ -6086,7 +6175,7 @@ it. </p></td>
         
       
         <h3 id="extremo.api.external.tenants.v1.UpdateTenantSettingRequest">UpdateTenantSettingRequest</h3>
-        <p>UpdateTenantSettingRequest changes a tenant's booking settings (see</p><p>TenantBookingSetting). A field left unset keeps its current value; a field set</p><p>to false, 0 or "" takes that value. After the update calendar_start must be</p><p>before calendar_end, or the request returns INVALID_ARGUMENT.</p>
+        <p>UpdateTenantSettingRequest changes a tenant's booking settings (see</p><p>TenantBookingSetting). A field left unset keeps its current value; a field set</p><p>to false, 0 or "" takes that value if it is valid. After the update</p><p>calendar_start must be before calendar_end, or the request returns</p><p>INVALID_ARGUMENT.</p><p>calendar_start and calendar_end can only describe a shop that opens once a day,</p><p>at the same whole hours on all seven days. For any other shop a request that</p><p>changes them returns INVALID_ARGUMENT and the hours stay; use business_hours.</p><p>Sending back the values GetTenant returned changes nothing. Setting business_hours</p><p>together with either of them returns INVALID_ARGUMENT.</p><p>Bookings already made outside the new hours stay as they are.</p>
 
         
           <table class="field-table">
@@ -6106,14 +6195,14 @@ it. </p></td>
                   <td>calendar_start</td>
                   <td><a href="#int32">int32</a></td>
                   <td>optional</td>
-                  <td><p>New first bookable hour of a day (5..28). </p></td>
+                  <td><p><strong>Deprecated.</strong> Deprecated: use business_hours. New first bookable hour of every day (5..28). </p></td>
                 </tr>
               
                 <tr>
                   <td>calendar_end</td>
                   <td><a href="#int32">int32</a></td>
                   <td>optional</td>
-                  <td><p>New closing hour (6..29). </p></td>
+                  <td><p><strong>Deprecated.</strong> Deprecated: use business_hours. New closing hour of every day (6..29). </p></td>
                 </tr>
               
                 <tr>
@@ -6158,9 +6247,42 @@ it. </p></td>
                   <td><p>New rule for whether booking capacity follows staff shifts. </p></td>
                 </tr>
               
+                <tr>
+                  <td>business_hours</td>
+                  <td><a href="#extremo.api.external.tenants.v1.WeeklyBusinessHours">WeeklyBusinessHours</a></td>
+                  <td></td>
+                  <td><p>New opening hours of the whole week. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
+          
+            
+            
+            <h4>Fields with deprecated option</h4>
+            <table>
+              <thead>
+                <tr>
+                  <td>Name</td>
+                  <td>Option</td>
+                </tr>
+              </thead>
+              <tbody>
+              
+                <tr>
+                  <td>calendar_start</td>
+                  <td><p>true</p></td>
+                </tr>
+              
+                <tr>
+                  <td>calendar_end</td>
+                  <td><p>true</p></td>
+                </tr>
+              
+              </tbody>
+            </table>
+            
           
 
         
@@ -6236,6 +6358,30 @@ FAILED_PRECONDITION. </p></td>
                   <td><a href="#extremo.msg.external.v1.TenantProfile">extremo.msg.external.v1.TenantProfile</a></td>
                   <td></td>
                   <td><p>The tenant&#39;s public profile. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="extremo.api.external.tenants.v1.WeeklyBusinessHours">WeeklyBusinessHours</h3>
+        <p>WeeklyBusinessHours replaces the opening hours of all seven weekdays: a weekday</p><p>without a period becomes a weekly day off. Periods of a weekday that overlap</p><p>return INVALID_ARGUMENT; those that touch are stored as one.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>periods</td>
+                  <td><a href="#extremo.msg.external.v1.BusinessHour">extremo.msg.external.v1.BusinessHour</a></td>
+                  <td>repeated</td>
+                  <td><p>The open periods, in any order (1..35, at most 5 of one weekday as sent). </p></td>
                 </tr>
               
             </tbody>

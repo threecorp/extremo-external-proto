@@ -212,15 +212,18 @@ message TenantAddress {
   string nearby = 6;
 }
 
-// TenantBookingSetting is the part of a tenant's settings that shapes its booking
-// calendar. Hours are wall-clock hours in `time_zone`; a value of 24 or more is
-// an hour of the next day (26 = 02:00 the next day). Which scheduling strategy
-// applies is reported by AvailabilityService.ListSlots as `schedule_type`.
+// TenantBookingSetting is the part of a tenant's settings that shapes its
+// booking calendar. Hours and minutes are wall-clock times in `time_zone`; a
+// value past midnight is on the next day (hour 26, or minute 1560, = 02:00 the
+// next day). Which scheduling strategy applies is reported by
+// AvailabilityService.ListSlots as `schedule_type`.
 message TenantBookingSetting {
-  // First bookable hour of a day (5..28).
-  int32 calendar_start = 1;
-  // Hour the shop closes (6..29); a booking may end exactly at this hour.
-  int32 calendar_end = 2;
+  // Deprecated: read business_hours. The earliest opening of the week as a whole
+  // hour, rounded down (5..28). The shop can be closed at this hour on some days.
+  int32 calendar_start = 1 [deprecated = true];
+  // Deprecated: read business_hours. The latest closing of the week as a whole
+  // hour, rounded up (6..29).
+  int32 calendar_end = 2 [deprecated = true];
   // Slot width in seconds (1800 = 30 minutes).
   int32 calendar_interval = 3;
   // Bookings a single slot can hold when the strategy counts slots.
@@ -241,6 +244,29 @@ message TenantBookingSetting {
   // calendar_slot alone sizes each slot. Busy time imported from staff members'
   // connected calendars applies only when true.
   bool calendar_sync_attendance = 9;
+  // Weekly opening hours, by weekday and start. A weekday without an element is a
+  // weekly day off, and the gap between two elements of a weekday is a break. Days
+  // the shop closes or opens for once are not listed here: ask
+  // AvailabilityService.ListSlots for the times that can be booked. Empty only when
+  // the server does not support the field yet.
+  repeated BusinessHour business_hours = 10;
+}
+
+// BusinessHour is one open period of a weekday, every week. A booking must fit
+// inside one open period and may end exactly at end_minute. Periods that touch count
+// as one for this, also where a day ends and the next begins at 05:00. Slots are
+// counted from every start_minute, so they start over after a break.
+message BusinessHour {
+  // Day of the week the period belongs to: 0 (also when left out) = Sunday ..
+  // 6 = Saturday. A day runs from 05:00 to 05:00, so 01:00 on Saturday belongs to
+  // Friday.
+  int32 weekday = 1;
+  // Opening time in minutes after 00:00 of that weekday (690 = 11:30); 05:00 at the
+  // earliest.
+  int32 start_minute = 2;
+  // Closing time in minutes after 00:00 of that weekday (1560 = 02:00 the next
+  // day); at most 05:00 the next day, and after start_minute.
+  int32 end_minute = 3;
 }
 
 // BookingConflictReason is why a booking write was rejected by the availability
