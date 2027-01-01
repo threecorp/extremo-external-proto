@@ -145,7 +145,8 @@ type UpdateTenantSettingRequest struct {
 	AutoAcceptBooking *bool `protobuf:"varint,6,opt,name=auto_accept_booking,json=autoAcceptBooking,proto3,oneof" json:"auto_accept_booking,omitempty"`
 	// New notes for consumers.
 	ReservationNote *string `protobuf:"bytes,7,opt,name=reservation_note,json=reservationNote,proto3,oneof" json:"reservation_note,omitempty"`
-	// New minutes before an unattended booking becomes NO_SHOW (0..1440).
+	// Saved but not used today (0..1440): bookings are not marked NO_SHOW
+	// automatically. Call books.v1.BookService.NoShowBooking instead.
 	NoShowThresholdMinutes *int32 `protobuf:"varint,8,opt,name=no_show_threshold_minutes,json=noShowThresholdMinutes,proto3,oneof" json:"no_show_threshold_minutes,omitempty"`
 	// New rule for whether booking capacity follows staff shifts.
 	CalendarSyncAttendance *bool `protobuf:"varint,9,opt,name=calendar_sync_attendance,json=calendarSyncAttendance,proto3,oneof" json:"calendar_sync_attendance,omitempty"`

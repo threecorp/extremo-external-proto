@@ -232,8 +232,8 @@ message TenantBookingSetting {
   string reservation_note = 6;
   // IANA time zone the hours are in. Always "Asia/Tokyo" today.
   string time_zone = 7;
-  // Minutes after a booking ends before a booking still RESERVED is marked
-  // NO_SHOW automatically (0..1440). 0 turns the automatic marking off.
+  // Saved but not used today (0..1440): a booking does not become NO_SHOW
+  // just because it ended. The shop marks it.
   int32 no_show_threshold_minutes = 8;
   // When true, booking capacity follows staff shifts (see AttendanceService): a
   // time is bookable only while a staff member is on shift, and calendar_slot,
