@@ -44,7 +44,7 @@ Each API key is granted a subset of these scopes; every RPC checks the scope it 
 | `book.read` | Read the tenant's bookings |
 | `book_event.read` | Read the booking change feed |
 | `book.create` | **Create** a booking for a consumer (`CreateBooking`) |
-| `book.update` | **Mutate** a booking (`UpdateBooking` / `CancelBooking`) |
+| `book.update` | **Mutate** a booking (`UpdateBooking` / `CancelBooking`), and record the consumer's visit (`RecordBookingVisit` / `UndoBookingVisit`) |
 | `book.moderate` | **Decide** on a booking as the shop (`AcceptBooking` / `RejectBooking` / `NoShowBooking`) |
 | `consumer.read` | Read the tenant's consumers |
 | `consumer.write` | Register, update and deactivate the tenant's consumers |
@@ -59,6 +59,8 @@ Each API key is granted a subset of these scopes; every RPC checks the scope it 
 | `attendance.delete` | **Delete** a shift (`DeleteAttendance`) |
 
 Booking **writes** (`book.create` / `book.update`) let a partner create, reschedule, and cancel bookings on a consumer's behalf: register the consumer through `ConsumerService` first, then `CreateBooking` takes its `consumer_id`, validates the slot against the tenant's schedule (capacity, staff, business hours, and 30 minutes' notice), and returns the booking. A slot rejection carries a `google.rpc.ErrorInfo` whose `reason` is a `BookingConflictReason` name. Supply an `idempotency_key` to make retries safe, and echo a booking's `updated_at` as `expected_updated_at` on `UpdateBooking` for optimistic concurrency (a mismatch returns `ABORTED`). Consumer contact details are never echoed back in a `Booking` — PII stays server-side.
+
+The shop records that a consumer came. `RecordBookingVisit` records it, on a `RESERVED` or `ORDERED` booking from 12 hours before its start, and `UndoBookingVisit` takes it back: send the `arrived_at` you read, and if it changed since, the answer is `ABORTED` and nothing is written. A visit does not change `updated_at`, so follow it with `ListBookingEvents` (an `UPDATED` event). While a visit is recorded, the booking cannot be canceled, marked as a no-show or moved to a start more than 12 hours away.
 
 Consumer ids were reissued when consumers became each tenant's own records: a `Consumer.id` (or a `Booking.consumer_ids` entry) stored before that change may name no consumer or a different one. Look each consumer up again with `ListConsumers` (by `external_id`) or `CreateConsumer` (same contact, which returns the existing consumer) and store the new id.
 

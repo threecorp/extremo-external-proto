@@ -11,7 +11,8 @@
 // scope (stricter than the public-grade services/tenants/availability reads) and
 // return the public Booking DTO only — no consumer identity, staff, internal
 // foreign keys, or pricing. The writes require `book.create` (CreateBooking),
-// `book.update` (UpdateBooking / CancelBooking) or `book.moderate` (AcceptBooking /
+// `book.update` (UpdateBooking / CancelBooking / RecordBookingVisit /
+// UndoBookingVisit) or `book.moderate` (AcceptBooking /
 // RejectBooking / NoShowBooking); a created booking is validated by the same
 // availability rules as an in-store booking (schedule capacity, staff coverage,
 // business hours, 30 minutes' notice), returning InvalidArgument when the slot
@@ -32,14 +33,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	BookService_ListBookings_FullMethodName  = "/extremo.api.external.books.v1.BookService/ListBookings"
-	BookService_GetBooking_FullMethodName    = "/extremo.api.external.books.v1.BookService/GetBooking"
-	BookService_CreateBooking_FullMethodName = "/extremo.api.external.books.v1.BookService/CreateBooking"
-	BookService_UpdateBooking_FullMethodName = "/extremo.api.external.books.v1.BookService/UpdateBooking"
-	BookService_CancelBooking_FullMethodName = "/extremo.api.external.books.v1.BookService/CancelBooking"
-	BookService_AcceptBooking_FullMethodName = "/extremo.api.external.books.v1.BookService/AcceptBooking"
-	BookService_RejectBooking_FullMethodName = "/extremo.api.external.books.v1.BookService/RejectBooking"
-	BookService_NoShowBooking_FullMethodName = "/extremo.api.external.books.v1.BookService/NoShowBooking"
+	BookService_ListBookings_FullMethodName       = "/extremo.api.external.books.v1.BookService/ListBookings"
+	BookService_GetBooking_FullMethodName         = "/extremo.api.external.books.v1.BookService/GetBooking"
+	BookService_CreateBooking_FullMethodName      = "/extremo.api.external.books.v1.BookService/CreateBooking"
+	BookService_UpdateBooking_FullMethodName      = "/extremo.api.external.books.v1.BookService/UpdateBooking"
+	BookService_CancelBooking_FullMethodName      = "/extremo.api.external.books.v1.BookService/CancelBooking"
+	BookService_AcceptBooking_FullMethodName      = "/extremo.api.external.books.v1.BookService/AcceptBooking"
+	BookService_RejectBooking_FullMethodName      = "/extremo.api.external.books.v1.BookService/RejectBooking"
+	BookService_NoShowBooking_FullMethodName      = "/extremo.api.external.books.v1.BookService/NoShowBooking"
+	BookService_RecordBookingVisit_FullMethodName = "/extremo.api.external.books.v1.BookService/RecordBookingVisit"
+	BookService_UndoBookingVisit_FullMethodName   = "/extremo.api.external.books.v1.BookService/UndoBookingVisit"
 )
 
 // BookServiceClient is the client API for BookService service.
@@ -86,12 +89,14 @@ type BookServiceClient interface {
 	// as CreateBooking (INVALID_ARGUMENT + google.rpc.ErrorInfo); a new start needs
 	// the same 30 minutes' notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
 	// starts within 30 minutes keeps its time and services: changing them returns
-	// INVALID_ARGUMENT without ErrorInfo. A call that changes the booking itself
+	// INVALID_ARGUMENT without ErrorInfo. So does moving a booking with a recorded
+	// visit to a start more than 12 hours from now. A call that changes the booking itself
 	// (not only external_id / metadata) without expected_updated_at returns ABORTED
 	// when a change was committed after this call read the booking.
 	UpdateBooking(ctx context.Context, in *UpdateBookingRequest, opts ...grpc.CallOption) (*UpdateBookingResponse, error)
 	// CancelBooking cancels a booking (DRAFT / RESERVED / ORDERED -> CANCELED).
 	// Requires book.update. There is no hard-delete on the external surface.
+	// A booking with a recorded visit is refused (INVALID_ARGUMENT).
 	CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*CancelBookingResponse, error)
 	// AcceptBooking confirms a DRAFT booking (DRAFT -> RESERVED), as the admin UI
 	// does. Requires book.moderate.
@@ -100,8 +105,20 @@ type BookServiceClient interface {
 	// does not auto-accept, as the admin UI does. Requires book.moderate.
 	RejectBooking(ctx context.Context, in *RejectBookingRequest, opts ...grpc.CallOption) (*RejectBookingResponse, error)
 	// NoShowBooking records that the consumer did not show up (RESERVED ->
-	// NO_SHOW), as the admin UI does. Requires book.moderate.
+	// NO_SHOW), as the admin UI does. A booking with a recorded visit is refused
+	// (INVALID_ARGUMENT). Requires book.moderate.
 	NoShowBooking(ctx context.Context, in *NoShowBookingRequest, opts ...grpc.CallOption) (*NoShowBookingResponse, error)
+	// RecordBookingVisit records that the consumer came, at the time of the call, as
+	// the admin UI does. The booking must be RESERVED or ORDERED, start within 12
+	// hours or have started, and have no visit recorded yet; otherwise
+	// INVALID_ARGUMENT, so a retry of a call that succeeded is refused too: read the
+	// booking, whose arrived_at tells. Neither the status nor updated_at changes.
+	// Requires book.update.
+	RecordBookingVisit(ctx context.Context, in *RecordBookingVisitRequest, opts ...grpc.CallOption) (*RecordBookingVisitResponse, error)
+	// UndoBookingVisit takes the recorded visit back. INVALID_ARGUMENT when none is
+	// recorded, and ABORTED when it is not the one in arrived_at: read the booking
+	// again. Neither the status nor updated_at changes. Requires book.update.
+	UndoBookingVisit(ctx context.Context, in *UndoBookingVisitRequest, opts ...grpc.CallOption) (*UndoBookingVisitResponse, error)
 }
 
 type bookServiceClient struct {
@@ -192,6 +209,26 @@ func (c *bookServiceClient) NoShowBooking(ctx context.Context, in *NoShowBooking
 	return out, nil
 }
 
+func (c *bookServiceClient) RecordBookingVisit(ctx context.Context, in *RecordBookingVisitRequest, opts ...grpc.CallOption) (*RecordBookingVisitResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RecordBookingVisitResponse)
+	err := c.cc.Invoke(ctx, BookService_RecordBookingVisit_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bookServiceClient) UndoBookingVisit(ctx context.Context, in *UndoBookingVisitRequest, opts ...grpc.CallOption) (*UndoBookingVisitResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UndoBookingVisitResponse)
+	err := c.cc.Invoke(ctx, BookService_UndoBookingVisit_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BookServiceServer is the server API for BookService service.
 // All implementations must embed UnimplementedBookServiceServer
 // for forward compatibility.
@@ -236,12 +273,14 @@ type BookServiceServer interface {
 	// as CreateBooking (INVALID_ARGUMENT + google.rpc.ErrorInfo); a new start needs
 	// the same 30 minutes' notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
 	// starts within 30 minutes keeps its time and services: changing them returns
-	// INVALID_ARGUMENT without ErrorInfo. A call that changes the booking itself
+	// INVALID_ARGUMENT without ErrorInfo. So does moving a booking with a recorded
+	// visit to a start more than 12 hours from now. A call that changes the booking itself
 	// (not only external_id / metadata) without expected_updated_at returns ABORTED
 	// when a change was committed after this call read the booking.
 	UpdateBooking(context.Context, *UpdateBookingRequest) (*UpdateBookingResponse, error)
 	// CancelBooking cancels a booking (DRAFT / RESERVED / ORDERED -> CANCELED).
 	// Requires book.update. There is no hard-delete on the external surface.
+	// A booking with a recorded visit is refused (INVALID_ARGUMENT).
 	CancelBooking(context.Context, *CancelBookingRequest) (*CancelBookingResponse, error)
 	// AcceptBooking confirms a DRAFT booking (DRAFT -> RESERVED), as the admin UI
 	// does. Requires book.moderate.
@@ -250,8 +289,20 @@ type BookServiceServer interface {
 	// does not auto-accept, as the admin UI does. Requires book.moderate.
 	RejectBooking(context.Context, *RejectBookingRequest) (*RejectBookingResponse, error)
 	// NoShowBooking records that the consumer did not show up (RESERVED ->
-	// NO_SHOW), as the admin UI does. Requires book.moderate.
+	// NO_SHOW), as the admin UI does. A booking with a recorded visit is refused
+	// (INVALID_ARGUMENT). Requires book.moderate.
 	NoShowBooking(context.Context, *NoShowBookingRequest) (*NoShowBookingResponse, error)
+	// RecordBookingVisit records that the consumer came, at the time of the call, as
+	// the admin UI does. The booking must be RESERVED or ORDERED, start within 12
+	// hours or have started, and have no visit recorded yet; otherwise
+	// INVALID_ARGUMENT, so a retry of a call that succeeded is refused too: read the
+	// booking, whose arrived_at tells. Neither the status nor updated_at changes.
+	// Requires book.update.
+	RecordBookingVisit(context.Context, *RecordBookingVisitRequest) (*RecordBookingVisitResponse, error)
+	// UndoBookingVisit takes the recorded visit back. INVALID_ARGUMENT when none is
+	// recorded, and ABORTED when it is not the one in arrived_at: read the booking
+	// again. Neither the status nor updated_at changes. Requires book.update.
+	UndoBookingVisit(context.Context, *UndoBookingVisitRequest) (*UndoBookingVisitResponse, error)
 	mustEmbedUnimplementedBookServiceServer()
 }
 
@@ -285,6 +336,12 @@ func (UnimplementedBookServiceServer) RejectBooking(context.Context, *RejectBook
 }
 func (UnimplementedBookServiceServer) NoShowBooking(context.Context, *NoShowBookingRequest) (*NoShowBookingResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method NoShowBooking not implemented")
+}
+func (UnimplementedBookServiceServer) RecordBookingVisit(context.Context, *RecordBookingVisitRequest) (*RecordBookingVisitResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RecordBookingVisit not implemented")
+}
+func (UnimplementedBookServiceServer) UndoBookingVisit(context.Context, *UndoBookingVisitRequest) (*UndoBookingVisitResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UndoBookingVisit not implemented")
 }
 func (UnimplementedBookServiceServer) mustEmbedUnimplementedBookServiceServer() {}
 func (UnimplementedBookServiceServer) testEmbeddedByValue()                     {}
@@ -451,6 +508,42 @@ func _BookService_NoShowBooking_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BookService_RecordBookingVisit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecordBookingVisitRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookServiceServer).RecordBookingVisit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookService_RecordBookingVisit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookServiceServer).RecordBookingVisit(ctx, req.(*RecordBookingVisitRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BookService_UndoBookingVisit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UndoBookingVisitRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookServiceServer).UndoBookingVisit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookService_UndoBookingVisit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookServiceServer).UndoBookingVisit(ctx, req.(*UndoBookingVisitRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BookService_ServiceDesc is the grpc.ServiceDesc for BookService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -489,6 +582,14 @@ var BookService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "NoShowBooking",
 			Handler:    _BookService_NoShowBooking_Handler,
+		},
+		{
+			MethodName: "RecordBookingVisit",
+			Handler:    _BookService_RecordBookingVisit_Handler,
+		},
+		{
+			MethodName: "UndoBookingVisit",
+			Handler:    _BookService_UndoBookingVisit_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

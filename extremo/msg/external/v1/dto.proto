@@ -327,7 +327,8 @@ message Booking {
   // bookings that predate service linkage.
   repeated uint64 service_ids = 7;
   // Last modification time (UTC). Echo this back as UpdateBookingRequest
-  // .expected_updated_at for optimistic concurrency control.
+  // .expected_updated_at for optimistic concurrency control. Recording or undoing
+  // a visit does not change it.
   google.protobuf.Timestamp updated_at = 8;
   // Opaque ids of the consumers on the booking (see Consumer.id, including the
   // note on reissued ids). A booking made through CreateBooking has one; a booking
@@ -338,6 +339,10 @@ message Booking {
   string external_id = 10;
   // Partner key-value pairs set on this booking (Stripe-style metadata).
   map<string, string> metadata = 11;
+  // When the shop recorded that the consumer came (UTC); unset when no visit is
+  // recorded. This is the shop's own record: its booking page tells a consumer only
+  // that they came.
+  google.protobuf.Timestamp arrived_at = 13;
 }
 
 // Consumer is one of a tenant's own consumer records as managed over the external
@@ -387,7 +392,8 @@ enum BookingEventType {
   BOOKING_EVENT_TYPE_UNSPECIFIED = 0;
   // A booking was created.
   BOOKING_EVENT_TYPE_CREATED = 1;
-  // A booking's attributes changed.
+  // A booking's attributes changed, or the consumer's visit was recorded or taken
+  // back (Booking.updated_at stays the same then).
   BOOKING_EVENT_TYPE_UPDATED = 2;
   // A booking was confirmed (accepted by the tenant).
   BOOKING_EVENT_TYPE_CONFIRMED = 3;
@@ -414,7 +420,8 @@ message BookingEvent {
   uint64 booking_id = 3;
   // When the change occurred (UTC).
   google.protobuf.Timestamp occurred_at = 4;
-  // Snapshot of the booking after the change. Absent if the booking has since
+  // The booking as it is when the feed is read, which may include later changes,
+  // so an event does not tell whether a visit was recorded or taken back. Absent if the booking has since
   // been hard-deleted (the event type still records what happened).
   Booking booking = 5;
 }

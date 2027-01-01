@@ -447,11 +447,27 @@
                 </li>
               
                 <li>
+                  <a href="#extremo.api.external.books.v1.RecordBookingVisitRequest"><span class="badge">M</span>RecordBookingVisitRequest</a>
+                </li>
+              
+                <li>
+                  <a href="#extremo.api.external.books.v1.RecordBookingVisitResponse"><span class="badge">M</span>RecordBookingVisitResponse</a>
+                </li>
+              
+                <li>
                   <a href="#extremo.api.external.books.v1.RejectBookingRequest"><span class="badge">M</span>RejectBookingRequest</a>
                 </li>
               
                 <li>
                   <a href="#extremo.api.external.books.v1.RejectBookingResponse"><span class="badge">M</span>RejectBookingResponse</a>
+                </li>
+              
+                <li>
+                  <a href="#extremo.api.external.books.v1.UndoBookingVisitRequest"><span class="badge">M</span>UndoBookingVisitRequest</a>
+                </li>
+              
+                <li>
+                  <a href="#extremo.api.external.books.v1.UndoBookingVisitResponse"><span class="badge">M</span>UndoBookingVisitResponse</a>
                 </li>
               
                 <li>
@@ -985,7 +1001,8 @@ bookings that predate service linkage. </p></td>
                   <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
                   <td></td>
                   <td><p>Last modification time (UTC). Echo this back as UpdateBookingRequest
-.expected_updated_at for optimistic concurrency control. </p></td>
+.expected_updated_at for optimistic concurrency control. Recording or undoing
+a visit does not change it. </p></td>
                 </tr>
               
                 <tr>
@@ -1010,6 +1027,15 @@ tenant among bookings). </p></td>
                   <td><a href="#extremo.msg.external.v1.Booking.MetadataEntry">Booking.MetadataEntry</a></td>
                   <td>repeated</td>
                   <td><p>Partner key-value pairs set on this booking (Stripe-style metadata). </p></td>
+                </tr>
+              
+                <tr>
+                  <td>arrived_at</td>
+                  <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
+                  <td></td>
+                  <td><p>When the shop recorded that the consumer came (UTC); unset when no visit is
+recorded. This is the shop&#39;s own record: its booking page tells a consumer only
+that they came. </p></td>
                 </tr>
               
             </tbody>
@@ -1095,7 +1121,8 @@ only happens for an event recorded before the id was kept on delete. </p></td>
                   <td>booking</td>
                   <td><a href="#extremo.msg.external.v1.Booking">Booking</a></td>
                   <td></td>
-                  <td><p>Snapshot of the booking after the change. Absent if the booking has since
+                  <td><p>The booking as it is when the feed is read, which may include later changes,
+so an event does not tell whether a visit was recorded or taken back. Absent if the booking has since
 been hard-deleted (the event type still records what happened). </p></td>
                 </tr>
               
@@ -1796,7 +1823,8 @@ the theme of its website, which this API does not expose. </p></td>
               <tr>
                 <td>BOOKING_EVENT_TYPE_UPDATED</td>
                 <td>2</td>
-                <td><p>A booking&#39;s attributes changed.</p></td>
+                <td><p>A booking&#39;s attributes changed, or the consumer&#39;s visit was recorded or taken
+back (Booking.updated_at stays the same then).</p></td>
               </tr>
             
               <tr>
@@ -3559,6 +3587,61 @@ tagged with an external_id / metadata through it; other bookings are excluded. <
 
         
       
+        <h3 id="extremo.api.external.books.v1.RecordBookingVisitRequest">RecordBookingVisitRequest</h3>
+        <p>RecordBookingVisitRequest records that the consumer of a booking came.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>tenant_id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td></td>
+                  <td><p>Tenant the booking belongs to. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td></td>
+                  <td><p>Booking the consumer came for. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="extremo.api.external.books.v1.RecordBookingVisitResponse">RecordBookingVisitResponse</h3>
+        <p>RecordBookingVisitResponse carries the booking with the visit recorded.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>booking</td>
+                  <td><a href="#extremo.msg.external.v1.Booking">extremo.msg.external.v1.Booking</a></td>
+                  <td></td>
+                  <td><p>The booking. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
         <h3 id="extremo.api.external.books.v1.RejectBookingRequest">RejectBookingRequest</h3>
         <p>RejectBookingRequest declines a DRAFT booking.</p>
 
@@ -3612,6 +3695,69 @@ tagged with an external_id / metadata through it; other bookings are excluded. <
                   <td><a href="#extremo.msg.external.v1.Booking">extremo.msg.external.v1.Booking</a></td>
                   <td></td>
                   <td><p>The rejected booking (status CANCELED). </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="extremo.api.external.books.v1.UndoBookingVisitRequest">UndoBookingVisitRequest</h3>
+        <p>UndoBookingVisitRequest takes the recorded visit of a booking back.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>tenant_id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td></td>
+                  <td><p>Tenant the booking belongs to. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>id</td>
+                  <td><a href="#uint64">uint64</a></td>
+                  <td></td>
+                  <td><p>Booking whose visit to take back. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>arrived_at</td>
+                  <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
+                  <td></td>
+                  <td><p>The Booking.arrived_at the caller read (required), compared to the millisecond.
+updated_at cannot be used for this, because recording a visit does not change it. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="extremo.api.external.books.v1.UndoBookingVisitResponse">UndoBookingVisitResponse</h3>
+        <p>UndoBookingVisitResponse carries the booking without a visit.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>booking</td>
+                  <td><a href="#extremo.msg.external.v1.Booking">extremo.msg.external.v1.Booking</a></td>
+                  <td></td>
+                  <td><p>The booking. </p></td>
                 </tr>
               
             </tbody>
@@ -3827,7 +3973,8 @@ A new time or service set the schedule cannot take is rejected the same way
 as CreateBooking (INVALID_ARGUMENT &#43; google.rpc.ErrorInfo); a new start needs
 the same 30 minutes&#39; notice (BOOKING_CONFLICT_REASON_TOO_SOON). A booking that
 starts within 30 minutes keeps its time and services: changing them returns
-INVALID_ARGUMENT without ErrorInfo. A call that changes the booking itself
+INVALID_ARGUMENT without ErrorInfo. So does moving a booking with a recorded
+visit to a start more than 12 hours from now. A call that changes the booking itself
 (not only external_id / metadata) without expected_updated_at returns ABORTED
 when a change was committed after this call read the booking.</p></td>
               </tr>
@@ -3837,7 +3984,8 @@ when a change was committed after this call read the booking.</p></td>
                 <td><a href="#extremo.api.external.books.v1.CancelBookingRequest">CancelBookingRequest</a></td>
                 <td><a href="#extremo.api.external.books.v1.CancelBookingResponse">CancelBookingResponse</a></td>
                 <td><p>CancelBooking cancels a booking (DRAFT / RESERVED / ORDERED -&gt; CANCELED).
-Requires book.update. There is no hard-delete on the external surface.</p></td>
+Requires book.update. There is no hard-delete on the external surface.
+A booking with a recorded visit is refused (INVALID_ARGUMENT).</p></td>
               </tr>
             
               <tr>
@@ -3861,7 +4009,29 @@ does not auto-accept, as the admin UI does. Requires book.moderate.</p></td>
                 <td><a href="#extremo.api.external.books.v1.NoShowBookingRequest">NoShowBookingRequest</a></td>
                 <td><a href="#extremo.api.external.books.v1.NoShowBookingResponse">NoShowBookingResponse</a></td>
                 <td><p>NoShowBooking records that the consumer did not show up (RESERVED -&gt;
-NO_SHOW), as the admin UI does. Requires book.moderate.</p></td>
+NO_SHOW), as the admin UI does. A booking with a recorded visit is refused
+(INVALID_ARGUMENT). Requires book.moderate.</p></td>
+              </tr>
+            
+              <tr>
+                <td>RecordBookingVisit</td>
+                <td><a href="#extremo.api.external.books.v1.RecordBookingVisitRequest">RecordBookingVisitRequest</a></td>
+                <td><a href="#extremo.api.external.books.v1.RecordBookingVisitResponse">RecordBookingVisitResponse</a></td>
+                <td><p>RecordBookingVisit records that the consumer came, at the time of the call, as
+the admin UI does. The booking must be RESERVED or ORDERED, start within 12
+hours or have started, and have no visit recorded yet; otherwise
+INVALID_ARGUMENT, so a retry of a call that succeeded is refused too: read the
+booking, whose arrived_at tells. Neither the status nor updated_at changes.
+Requires book.update.</p></td>
+              </tr>
+            
+              <tr>
+                <td>UndoBookingVisit</td>
+                <td><a href="#extremo.api.external.books.v1.UndoBookingVisitRequest">UndoBookingVisitRequest</a></td>
+                <td><a href="#extremo.api.external.books.v1.UndoBookingVisitResponse">UndoBookingVisitResponse</a></td>
+                <td><p>UndoBookingVisit takes the recorded visit back. INVALID_ARGUMENT when none is
+recorded, and ABORTED when it is not the one in arrived_at: read the booking
+again. Neither the status nor updated_at changes. Requires book.update.</p></td>
               </tr>
             
           </tbody>
@@ -3958,6 +4128,26 @@ NO_SHOW), as the admin UI does. Requires book.moderate.</p></td>
                 <td>NoShowBooking</td>
                 <td>POST</td>
                 <td>/api/external/v1/{tenant_id}/books/{id}:noShow</td>
+                <td>*</td>
+              </tr>
+              
+            
+              
+              
+              <tr>
+                <td>RecordBookingVisit</td>
+                <td>POST</td>
+                <td>/api/external/v1/{tenant_id}/books/{id}:recordVisit</td>
+                <td>*</td>
+              </tr>
+              
+            
+              
+              
+              <tr>
+                <td>UndoBookingVisit</td>
+                <td>POST</td>
+                <td>/api/external/v1/{tenant_id}/books/{id}:undoVisit</td>
                 <td>*</td>
               </tr>
               
