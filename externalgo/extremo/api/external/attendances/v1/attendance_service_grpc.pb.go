@@ -43,9 +43,10 @@ const (
 //
 // A shift belongs to a staff member listed by StaffService.ListStaff, may not
 // overlap another shift of the same staff member, and may span several days. Its
-// start and its end must each fall within the shop's business hours of their own
-// day (TenantBookingSetting.calendar_start .. calendar_end, minute precision). A
-// break must lie within its shift.
+// start and its end must each fall between the first opening and the last closing
+// of their own day (TenantBookingSetting.business_hours, minute precision), so a
+// shift may run through the shop's break; on a weekly day off the earliest opening
+// and the latest closing of the week apply. A break must lie within its shift.
 //
 // Deleting a shift, or moving it to another staff member, removes the previous
 // staff member as the requested staff of the bookings overlapping the shift's
@@ -171,9 +172,10 @@ func (c *attendanceServiceClient) DeleteAttendanceBreak(ctx context.Context, in 
 //
 // A shift belongs to a staff member listed by StaffService.ListStaff, may not
 // overlap another shift of the same staff member, and may span several days. Its
-// start and its end must each fall within the shop's business hours of their own
-// day (TenantBookingSetting.calendar_start .. calendar_end, minute precision). A
-// break must lie within its shift.
+// start and its end must each fall between the first opening and the last closing
+// of their own day (TenantBookingSetting.business_hours, minute precision), so a
+// shift may run through the shop's break; on a weekly day off the earliest opening
+// and the latest closing of the week apply. A break must lie within its shift.
 //
 // Deleting a shift, or moving it to another staff member, removes the previous
 // staff member as the requested staff of the bookings overlapping the shift's
